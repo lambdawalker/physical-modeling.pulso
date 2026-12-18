@@ -1,0 +1,1 @@
+# physical-modeling.vst-design-rules
