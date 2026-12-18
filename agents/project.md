@@ -15,7 +15,7 @@ For example, use this exercise to design a variable hand damper. Substitute the 
 | Action | Input | Audible check |
 | --- | --- | --- |
 | Play freely | Q, MIDI 36 or click the head | Clear attack followed by a free decay |
-| Dampen during the tail | Raise CC1 or the pressure slider | Tail shortens without a second attack |
+| Dampen during the tail | Raise CC1 or the pressure knob | Tail shortens without a second attack |
 | Lift the hand | Lower CC1 | Remaining energy rings longer. A silent body stays silent. |
 
 Repeat the first two strokes softly and loudly. Capture the phrase as the first regression test and a player-guide example. Make the default patch work offline without an external controller.

@@ -42,7 +42,7 @@ Reject nonfinite samples and unexpected double silence before division. Foundry 
 | Room return | Dry environment | Enable a room, inspect the late stereo tail |
 | Pan or polarity | One channel or RMS alone | Inspect both channels and signed samples, then compare summed output |
 | Variation | One draw | Compare repeatability at zero, spread at depth and independence of other controls |
-| Automation | UI slider only | Write host values, render with the editor closed, reopen and verify feedback |
+| Automation | UI knob only | Write host values, render with the editor closed, reopen and verify feedback |
 
 Exercise endpoint, midpoint and in-flight changes. A failed check should lead to a test correction if the fixture is wrong, a signal-path fix if the knob is ineffective, or a documented retirement plan if it lacks a useful role. Preserve identity when retiring controls.
 

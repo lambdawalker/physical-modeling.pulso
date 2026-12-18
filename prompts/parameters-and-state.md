@@ -8,14 +8,14 @@ See [Pulso control ownership](../agents/parameters.md). A repeated slot stride a
 
 Use one registry for DSP, UI, automation, MIDI, text formatting, defaults and tests. For each entry record stable ID and symbol, display name, units, scope, legal range, default, taper, step or enumeration, physical meaning, update time, smoothing, dependencies, persistence and test. Keep output meters, commands, editor preferences and expression inputs distinct from automatable sound parameters.
 
-- Use Hz, seconds, milliseconds, millimeters, degrees or dB when meaningful. Choose a perceptually workable taper and supply forward and inverse conversions. Round-trip minimum, midpoint, maximum, an off-grid point and displayed text. Validate finite values before clamping. Test both slider endpoints after resize.
+- Use Hz, seconds, milliseconds, millimeters, degrees or dB when meaningful. Choose a perceptually workable taper and supply forward and inverse conversions. Round-trip minimum, midpoint, maximum, an off-grid point and displayed text. Validate finite values before clamping. Test both knob endpoints after resize.
 - Distinguish stored relative values from the selected profile's physical values. For example, store a multiplier of 1 as the neutral thickness and display the resulting millimeters. Decide which settings follow a profile change and which persist as player offsets. A reset command should say exactly what it clears.
 - Separate **on strike** settings from **live** damping, mix or pitch controls and **prepared** changes such as a new model. Exercise automation during a tail. Bracket host edits as gestures, update the host after controller changes when supported and prevent feedback loops. Verify behavior with no editor.
 - Prefer a musician's action over a duplicate macro. If hardness already changes the spectrum, adding Brightness requires a distinct purpose, such as independent pickup EQ. Retire a redundant control from the surface after checking saved automation. Keep its released ID reserved.
 
 ## Variation and playing history
 
-Place an individual variation depth beside the base control it changes. State its spread, unit and distribution. A percentage depth may scale a physical range in cents, milliseconds, dB or degrees. Preserve intended bounds without piling most draws onto endpoints. Keep variation out of model selection, routing, load/save and other discrete commands.
+Place an individual variation depth beside the base control it changes. State its spread, unit and distribution. Use 0–100% to set the maximum change in either direction as a proportion of the full control range. A base of 60 on 0–100 at 25% can vary from 35 to 85. Preserve intended bounds without piling most draws onto endpoints. Keep variation out of model selection, routing, load/save and other discrete commands.
 
 Sample the gesture once per primary hit and share the resolved position, angle, force and grip with the renderer. Keep random streams and stroke history reproducible per instance and voice. Separate parameter draws from contact noise, sequence timing and graphics. Turning one variation down should not reshuffle all others. Distinguish a temporary mute of a variation from resetting its amount. Define what is saved.
 
