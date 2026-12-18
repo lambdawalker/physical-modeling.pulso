@@ -24,6 +24,8 @@ modelY = (0.5 - (pointerY - top) / height) * 376
 
 [Chispa’s scene](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Scene.hpp) uses a 604 × 240 viewport. In logical canvas coordinates its 3D origin is (520, 230), so the model point is `(x - 520, 230 - y)`. The flat view uses `(x - 520, 217 - y)`. Its CPU depth buffer and picking code use the same projected mesh.
 
+[Semilla’s shaker model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/shakers.hpp) also uses (520, 230) in 3D. Its pose receives the actual push or pull, speed and duration of each stroke. Its flat mode uses two [playable rectangles](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Scene.hpp) and skips mesh generation.
+
 Use [`pm::ui::pick`](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/triangles.hpp) on the displayed pose. It selects the nearest visible face and returns −1 for a miss. The center maps to (0, 0). Test edges, occlusion, maximum slot count, camera changes and focus. Recheck mic and instrument IDs after changing draw order.
 
 ## Animate the performed sound

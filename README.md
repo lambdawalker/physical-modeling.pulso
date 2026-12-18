@@ -1,6 +1,6 @@
 # Pulso
 
-Pulso is a family of physically modeled percussion instruments. A strike excites a vibrating body in real time. Change where you hit, hold the instrument tighter or release it during a ring to shape the sound.
+Pulso is a family of physically modeled percussion instruments. A strike or shake excites a vibrating body in real time. Change where you hit, hold the instrument tighter or release it during a ring to shape the sound.
 
 [Play the instruments](docs/instruments.md) · [Set up a workspace](docs/workspace.md) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
@@ -15,6 +15,7 @@ Use the on-screen piano if a host captures letter keys. These gestures assume th
 | [Cuero](https://github.com/lambdawalker/physical-modeling.pulso.congas) | Congas | **Q → R** for open tone and closed slap | [Eight bars](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Demos/Cuero.wav) |
 | [Dueto](https://github.com/lambdawalker/physical-modeling.pulso.bongos) | Bongos and campana | **Q → A** for the high and low drums | [Martillo and bell](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Demos/Dueto.wav) |
 | [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales) | Timbales | **Q → T** for head and shell | [Cáscara](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Demos/Cascara.wav) |
+| [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers) | Maracas and shakers | **Q → W** for push and pull, hold **U** to roll | [Seeds](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Demos/Seeds.wav) |
 
 See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI maps, choke gestures, build coverage and Multi routing. Installed instruments run without a Pulso checkout or external sample library.
 
@@ -25,7 +26,7 @@ See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI m
 | [Pulso](AGENTS.md) | Global documentation, agent workflows, engineering examples, templates and workspace checks |
 | [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) | C++20 DSP, MIDI and UI building blocks, portable tools and the shared GitHub Actions workflow |
 | [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) | Procedural 3D geometry, motion, picking regions and model tests |
-| The five instrument repositories | Instrument physics, controls, interaction, compatibility, demos, packages and acceptance tests |
+| The six instrument repositories | Instrument physics, controls, interaction, compatibility, demos, packages and acceptance tests |
 
 ## Set up a development workspace
 
@@ -45,4 +46,4 @@ Already have the repositories? Run `python3 Pulso/tools/workspace.py status` fro
 
 Start with [AGENTS.md](AGENTS.md). The [topic guides](AGENTS.md#find-the-right-guide) point to actual implementation files. The [task prompts](docs/assignments.md) define deliverables for design, implementation, audit and repair. Use the [instrument brief](templates/instrument-brief.md) and [verification record](templates/verification-record.md) for decisions and evidence.
 
-The [Foundry case study](studies/foundry.md) records a historical build. The [concert triangle study](studies/triangle.md) is a proposed design. The [current product guide](docs/instruments.md) describes the five existing instruments.
+The [Foundry case study](studies/foundry.md) records a historical build. The [concert triangle study](studies/triangle.md) is a proposed design. The [current product guide](docs/instruments.md) describes the six existing instruments.

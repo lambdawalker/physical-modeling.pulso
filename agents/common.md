@@ -17,7 +17,7 @@ Common holds reusable C++20 algorithms and tooling. Art owns procedural surfaces
 
 ## Build against the intended revision
 
-Use `Common/` and `Art/` at the workspace root to develop shared code. All five instruments compile their **pinned submodules** in `Source/vendor/pulso/`. Editing a sibling library alone leaves the product unchanged. Check the product’s `.gitmodules` and `Source/Makefile` for the exact inputs. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Makefile) sets `PULSO_BGFX := 0` and uses the [software surface](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/software_surface.inc) to draw its portable editor.
+Use `Common/` and `Art/` at the workspace root to develop shared code. All six instruments compile their **pinned submodules** in `Source/vendor/pulso/`. Editing a sibling library alone leaves the product unchanged. Check the product’s `.gitmodules` and `Source/Makefile` for the exact inputs. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Makefile) and [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Makefile) set `PULSO_BGFX := 0` and use the [software surface](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/software_surface.inc) to draw its portable editor.
 
 For an **existing checkout**, check for edits in the product and its submodules before initializing missing dependencies. Run from the [workspace parent](../docs/workspace.md) with `product` set to the intended folder.
 

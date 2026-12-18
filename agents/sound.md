@@ -13,6 +13,7 @@ Trace the signal from the player to the microphone. Describe the contact surface
 | Coupled pair | Isolated strike versus transfer through the shared support | [Dueto model notes](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md) |
 | Wood or cavity | Striker noise versus body modes, support and cavity response | [Madera bodies](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Bodies.hpp) and [timbre](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Timbre.hpp) |
 | Hoop and shell | Head-only stroke versus simultaneous rimshot or shell pattern | [Chispa drum](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Drum.hpp) |
+| Loose grains and bead nets | Compare the two stroke directions and the settling time after a roll | [Semilla contact model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Rattle.hpp) |
 
 ## Fit evidence in stages
 

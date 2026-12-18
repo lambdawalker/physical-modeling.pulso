@@ -61,7 +61,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_consumer_and_workflow_pins(self):
         for name in ("Common", "Art"):
             self.fixture(name)
-        for product in ("Cuero", "Dueto", "Foundry", "Madera", "Chispa"):
+        for product in ("Cuero", "Dueto", "Foundry", "Madera", "Chispa", "Semilla"):
             with self.subTest(product=product):
                 self.check_consumer(product)
 

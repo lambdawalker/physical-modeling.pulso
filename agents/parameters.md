@@ -20,7 +20,7 @@ Record its stable index and symbol, owner, unit, range, default, scaling, discre
 ## Vary the player coherently
 
 - Put the amount beside its base control, as in [Cuero's layout](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/EditorLayout.hpp). Make zero variation deterministic. Give switchable depths a clear enabled state and preserve the player's setting when bypassed.
-- Express depth as 0–100% of the full control span. For a base of 60 on 0–100, 25% allows 35–85. At 95 the interval becomes 70–100. Pass limits in the same units as the base to [varied](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/645c0ef2a759f195963f412503717810b2a7a797/include/pm/dsp/variation.hpp).
+- Express depth as 0–100% of the full control span. For a base of 60 on 0–100, 25% allows 35–85. At 95 the interval becomes 70–100. Pass limits in the same units as the base to [varied](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/3ed49056daca6a571d5228c0834165e9beddcb73/include/pm/dsp/variation.hpp).
 - Resolve variation at the meaningful event, usually once per strike. Bound the result in physical units and reuse that realized value for sound and animation. Keep random state per instance. Avoid a redraw changing the next hit.
 - Smooth live continuous changes. Latch quantities such as impact position at contact. Define whether replacing a profile lets existing voices ring, damps them or retunes them. Test the choice during playback.
 

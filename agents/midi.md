@@ -13,6 +13,7 @@ Keep one mapping for note input, computer keys, the piano, model regions, labels
 | [Cuero](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/README.md#note-map) | Seven 12-note blocks from 36 | Phrases 30–35. Additional strokes 24–27 use the part's channel. |
 | [Dueto](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/README.md#play-and-sequence) | Macho 36–47, hembra 48–59, campana 60–71 | Selection changes typing shortcuts. Optional channel 10 mapping affects some notes. |
 | [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#play) | Eight strokes per drum from 36 and 44 | Separate choke for each drum. Q and A start the two rows. |
+| [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/README.md#play) | Eight gestures per hand from 36 and 44 | Release rolls 42 and 50 on the same MIDI channel. Notes 43 and 51 catch individual hands. |
 
 Start computer play on Q and wrap through letter rows. Reserve phrase letters explicitly and avoid collisions with typing, host shortcuts or held keys. Suppress unintended key repeat and clear held state on focus loss. Keep direct choke access through every modifier.
 

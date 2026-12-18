@@ -1,4 +1,4 @@
-# Playing and testing the five instruments
+# Playing and testing the six instruments
 
 [Pulso](../README.md) · [Workspace setup](workspace.md) · [MIDI guide](../agents/midi.md) · [Output routing](../agents/host.md)
 
@@ -11,6 +11,7 @@ Use the factory patch, first part selected and default note layout for these che
 | Cuero | Q · 36 | P · 45 | 30–35 | 1–7 | 8 |
 | Dueto | Q · 36 | P · 45 | 30–35 | 1–3 | 4 |
 | Chispa | Q · 36 | I · 43 | Play the supplied MIDI file | 1–2 | 3 |
+| Semilla | Q · 36 | I · 43 | Hold U · 42 or J · 50 for rolls | 1–2 | 3 |
 
 Pair numbers above start at 1 as shown to a player. The [Common output helper](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) takes zero-based indices. A choke targets a sounding body. Stopping a running pattern or clearing an entire room return is a separate operation.
 
@@ -54,6 +55,14 @@ Play **T T Q T / U T A F** for the contrast between shell, open head, muted stro
 
 [Art’s timbales model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/timbales.hpp) supplies the pair and the playable regions. [Chispa’s renderer](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Scene.hpp) uses a CPU depth buffer for 3D. Build both VST3 variants and the portable standalone before running [the engine, bus and editor checks](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/test.sh).
 
+## Semilla
+
+[Player guide](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/README.md) · [Four-bar MIDI](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Demos/Seeds.mid) · [Model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Model.md) · [Reference measurements](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Measurements.md) · [Verification](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Verification.md)
+
+Play **Q A W S** with the Rawhide pair to hear the forward and return strokes of two sizes. Hold **U** for the left roll and add a right accent with **D**. Note-off ends a held roll. The last grains settle. **I** and **K** catch the hands individually. **Space**, note 35, CC120 or CC123 clears both hands and the room. CC1 applies grip, CC20 travel and CC21 hardness.
+
+Use [the profile picker](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Screenshots/Profiles.png) to assign any two of the 16 profiles. Compare a long cabasa sweep with a short egg shake. [Art](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/shakers.hpp) supplies the shaking body, moving beadwork and pickable regions. Test block boundaries, tempo changes, roll release, focus loss and independent dry buses with [the product suite](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/scripts/test.sh).
+
 ## Builds and downloads
 
 For a versioned build, start with the product's Releases page. For a development build, open a successful Actions run for the desired revision. Under Artifacts, select the product packages and, for macOS, the separate installer. `native-inputs` is an intermediate archive. A published version and a successful development build can differ.
@@ -65,5 +74,6 @@ For a versioned build, start with the product's Releases page. For a development
 | Cuero | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.congas/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.congas/releases) |
 | Dueto | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases) |
 | Chispa | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.timbales/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.timbales/releases) |
+| Semilla | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.shakers/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.shakers/releases) |
 
-All five instruments use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Each product pins the workflow to its own Common revision. A version tag triggers publication.
+All six instruments use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Each product pins the workflow to its own Common revision. A version tag triggers publication.

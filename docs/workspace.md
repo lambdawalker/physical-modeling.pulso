@@ -16,6 +16,7 @@ The outer directory groups independent Git repositories. The inner `Pulso/` carr
   Cuero/     physical-modeling.pulso.congas
   Dueto/     physical-modeling.pulso.bongos
   Chispa/    physical-modeling.pulso.timbales
+  Semilla/   physical-modeling.pulso.shakers
 ```
 
 If starting an agent inside a sibling instrument, point it at `../Pulso/AGENTS.md` and the task. A tool that only searches ancestor directories may miss a sibling. Do not copy the guides into each product. [Assignments](assignments.md) includes example tasks.
@@ -30,7 +31,7 @@ python3 Pulso/tools/workspace.py clone Cuero
 python3 Pulso/tools/workspace.py check Cuero
 ```
 
-For SSH use `git clone git@github.com:lambdawalker/physical-modeling.pulso.git Pulso` and `python3 Pulso/tools/workspace.py clone --ssh`. With no product names, the script considers all seven sibling repositories. Use `clone Common Art` to add just the shared development checkouts. The tool keeps each product's history and uses shallow submodules to limit repeated SDK downloads. Only clone sources you trust.
+For SSH use `git clone git@github.com:lambdawalker/physical-modeling.pulso.git Pulso` and `python3 Pulso/tools/workspace.py clone --ssh`. With no product names, the script considers all eight sibling repositories. Use `clone Common Art` to add just the shared development checkouts. The tool keeps each product's history and uses shallow submodules to limit repeated SDK downloads. Only clone sources you trust.
 
 | Command from the documentation checkout | Behavior |
 | --- | --- |
