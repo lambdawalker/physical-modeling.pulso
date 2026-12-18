@@ -28,7 +28,7 @@ Use the product's [palette and rectangles](https://github.com/lambdawalker/physi
 
 ## Resize once, pick in the same coordinates
 
-Cuero, Dueto, Foundry and Madera use a **1120 × 800** logical canvas. The **604 × 376** stage is one rectangle inside it. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Panel.hpp) uses **1040 × 720** with a **604 × 240** stage and two rows of stroke pads. Pixel resolution depends on window size and display density.
+Cuero, Dueto, Foundry and Madera use a **1120 × 800** logical canvas. The **604 × 376** stage is one rectangle inside it. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Panel.hpp) and [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Panel.hpp) use **1040 × 720** with a **604 × 240** stage and two rows of stroke pads. Pixel resolution depends on window size and display density.
 
 1. Identify the units of the host event, window and drawable. Convert coordinates into the same units as the [Canvas](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/geometry.hpp) exactly once. Guard zero-size windows.
 2. Scale uniformly by the smaller width or height ratio. Use `Canvas::x()` and `y()` for the rounded letterbox origin and `localX()` and `localY()` for input. Ignore presses in the margins. Use `Track::pixel` and `fraction` for slider endpoints.

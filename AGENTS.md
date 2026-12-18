@@ -28,7 +28,7 @@ Use this repository for shared documentation, prompts and workspace tools. Work 
 ## Choose the owner
 
 - [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) owns shared algorithms, renderer support and tooling. [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) owns geometry, animation and region IDs. Keep product voicing, profile data, mappings, state, tests and branding with each instrument.
-- All five instruments pin Common and Art under `Source/vendor/pulso/`. The Common commit must match the reusable workflow reference. Run `python3 tools/workspace.py check` here to verify the pins. Chispa uses the shared build with a CPU renderer for the timbales.
+- All six instruments pin Common and Art under `Source/vendor/pulso/`. The Common commit must match the reusable workflow reference. Run `python3 tools/workspace.py check` here to verify the pins. Chispa and Semilla use the shared build with CPU rendering.
 - Apply the [shared principles](prompts/shared.md) within the user's scope. Preserve plug-in identities, parameter indices, MIDI maps, saved sessions and bus order. Keep the audio thread bounded and independent of graphics. Keep private media and credentials outside repositories.
 - Record what changed, how to hear or reproduce it, checks actually run, remaining gaps and artifact locations. Respect the requested scope for installs, pushes, tags and publication.
 
