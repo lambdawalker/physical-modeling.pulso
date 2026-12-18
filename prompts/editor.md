@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Deliver an editor a musician can play immediately and a low-cost path for sessions with several instances. Treat profile selection, feedback and sound as one interaction.
 
+Apply the [Pulso layout and resize guide](../agents/ui.md) and [Art picking contract](../agents/art.md). Reproduce a common failure by resizing, scrolling the keyboard, selecting the last slot, rotating the stage and clicking a partly obscured instrument. Compare the chosen part, performed note and caption in both editor paths.
+
 ## First view
 
 - Keep the current instrument, profile and selected part visible. A rack should use stable numbered positions, an explicit count and an obvious way to add, remove and focus a part. Give a large library a direct picker plus previous/next navigation using natural name order.

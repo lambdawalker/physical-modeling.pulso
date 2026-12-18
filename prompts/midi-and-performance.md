@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Produce a musician-facing map and tests of the actual event path. Specify musical actions first, then encode them as notes, shortcuts, controllers and automation.
 
+Read the [Pulso MIDI guide](../agents/midi.md) and [current product maps](../docs/instruments.md). Check CC26 against the actual product. For example, value 85 selects Hand Bloom in Foundry and selector index 9 in Cuero. Test a modifier and note at the same sample in both input orders, then repeat across a block boundary.
+
 ## Layout
 
 - Define the articulation order, pitch range, reserved triggers, per-part stride, channel policy and note-off behavior. Use numeric MIDI notes as the portable reference. Octave labels may vary by host. Protect the usual playable range of pitched instruments.

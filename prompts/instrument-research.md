@@ -2,6 +2,8 @@
 
 Use with [shared rules](shared.md). Produce a playing vocabulary, evidence ledger and test phrase that the model, interface and guide can share. Start with a musical question such as “How does a player get a bright accent and a short answering tap without changing sticks?”
 
+Select the nearest [Pulso mechanism](../agents/sound.md). For a reference ledger, use the [instrument brief](../templates/instrument-brief.md#evidence-and-decisions). A family name alone does not establish dimensions, tuning or material. Compare at least the articulations the player requested and label unverified assumptions.
+
 ## Observe before defining parameters
 
 1. Inspect the supplied material first. Inventory instruments, model markings, sizes, implements, grip, support, microphone perspective, playing style, dates and time ranges. Separate what can be seen, heard and inferred. Preserve the original media.

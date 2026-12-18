@@ -1,0 +1,69 @@
+# Playing and testing the five instruments
+
+[Pulso](../README.md) · [Workspace setup](workspace.md) · [MIDI guide](../agents/midi.md) · [Output routing](../agents/host.md)
+
+Use the factory patch, first part selected and default note layout for these checks. MIDI numbers are independent of a DAW's octave naming. Try the direct strokes before starting a phrase. If a DAW intercepts typing, send the same notes from its piano roll.
+
+| Instrument | First note | Choke first part | Pattern triggers | Multi dry pairs | Wet pair |
+| --- | --- | --- | --- | --- | --- |
+| Foundry | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
+| Madera | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
+| Cuero | Q · 36 | P · 45 | 30–35 | 1–7 | 8 |
+| Dueto | Q · 36 | P · 45 | 30–35 | 1–3 | 4 |
+| Chispa | Q · 36 | I · 43 | Play the supplied MIDI file | 1–2 | 3 |
+
+Pair numbers above start at 1 as shown to a player. The [Common output helper](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) takes zero-based indices. A choke targets a sounding body. Stopping a running pattern or clearing an entire room return is a separate operation.
+
+## Foundry
+
+[Play and control guide](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/standalone/PLAY.txt) · [Measured bell profiles](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/docs/reference-bells.md) · [Gesture tests](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/gesture-test.cpp)
+
+Play **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Thirteen five-note slots extend to MIDI 124. Each slot keeps its address when a profile changes. **X** triggers the 2–3 campana phrase. CC123 cancels a phrase.
+
+With gesture controllers enabled and no learned override, compare note 60 with CC26 at 0 and 30 for original and direct edge. Send CC26 at 85 with a high starting grip and a low final grip to hear Hand Bloom. Check that release preserves the remaining vibration and choke still works. Restore CC26 to 0. The [historical study](../studies/foundry.md) predates the current gesture and shared-library code.
+
+## Madera
+
+[Player guide](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/standalone/PLAY.txt) · [Body models](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Bodies.hpp) · [Host comparison](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/tools/verify-vst3.py)
+
+Use **Q E R Q T** to compare center, rim, damped center, open center and choke. On a solid rod, the rim stroke moves toward the end. Try the same notes on a hollow block. **X** and **C** play the two orientations of son clave. **V** and **B** play rumba clave. The two answer patterns use a second slot when available.
+
+For a material change, compare matched strikes through the body model and the hosted VST3. Keep the fifth Multi pair reserved for the room even with fewer than five active voices.
+
+## Cuero
+
+[Note map](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/README.md#note-map) · [Model and measurements](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/docs/Model.md) · [Host test](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tests/host.py)
+
+Play **W E R E W E Q Q** evenly, then **A** for the low answer. **X** plays marcha. The first three drums start at 36, 48 and 60. Up to seven 12-note blocks fit above the phrases. Notes 24–27 use the part channel for extra techniques.
+
+Compare pressure changes during an open note with pressure set before the strike. Check CC26 using Cuero's 15 selector positions. A test that assumes Foundry's selector bands will exercise the wrong stroke. Measure the open tone with variation off before fitting a new profile.
+
+## Dueto
+
+[Parts and controllers](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/README.md#play-and-sequence) · [Coupling and bell](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md) · [Bus tests](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/buses.cpp)
+
+Play **R E Q W R E A W**. Follow with **X** for martillo and **M** for the bell phrase. MIDI 36, 48 and 60 address macho, hembra and campana. Selecting the bell reuses the top typing row. Check General MIDI mode separately on channel 10.
+
+For a coupling change, isolate one struck drum, compare both dry returns with the room off, then test the bell. Check linked and independent profile selection and both handedness settings.
+
+## Chispa
+
+[Player guide](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md) · [Cáscara MIDI](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Demos/Cascara.mid) · [Model](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/docs/Model.md) · [Verification](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/docs/Verification.md)
+
+Play **T T Q T / U T A F** for the contrast between shell, open head, muted stroke and rimshot. MIDI 36–43 control hembra and 44–51 control macho. **I** and **K** choke them individually. CC120 or CC123 clears both and the room. CC1 and the Pressure knob combine by taking the higher value.
+
+Check both VST3 variants before running [the engine and bus tests](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/test.sh). Verify the bundled headers in an isolated checkout. A sibling Art edit may otherwise hide a missing dependency.
+
+## Builds and downloads
+
+For a versioned build, start with the product's Releases page. For a development build, open a successful Actions run for the desired revision. Under Artifacts, select the product packages and, for macOS, the separate installer. `native-inputs` is an intermediate archive. A published version and a successful development build can differ.
+
+| Product | Build and test | Versioned packages |
+| --- | --- | --- |
+| Foundry | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/releases) |
+| Madera | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases) |
+| Cuero | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.congas/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.congas/releases) |
+| Dueto | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases) |
+| Chispa | [Linux build instructions](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#build-from-source) | [Local packaging script](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/package.sh) |
+
+Foundry, Madera, Cuero and Dueto use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). For Chispa the verified reference here is the Linux path. Check the product repository for later platform work.

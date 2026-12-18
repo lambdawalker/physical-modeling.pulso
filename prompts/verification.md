@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Use the [verification record](../templates/verification-record.md) or the target's test report. Define the expected observation before changing the sound. Label proposed checks, executed checks, failures and untested work separately. Preserve enough input data to reproduce each result.
 
+Use [Pulso's build commands](../agents/verification.md) for the intended product. Record the stereo or Multi identity, host-visible version, exact dependency revisions, test seed and signal path. Select one [short phrase](../docs/instruments.md) as a repeatable check. Distinguish an isolated build from a build that can see sibling library edits.
+
 ## Render from a controlled starting point
 
 Use the same DSP and event parser as the product. Define a fixture with revision, patch, sample rate, block layout, complete event list with absolute sample times, random seed, room, gain and render length. Keep the original and new files. Use a fresh instance or a verified reset for each repeat. Give comparisons sufficient time for the attack and tail. Record first, last and silent windows.

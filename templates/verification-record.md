@@ -5,6 +5,8 @@
 | Field | Value |
 | --- | --- |
 | Source and baseline | [repo, revisions, dependency lock, build flags] |
+| Shared dependencies | [Common commit, Art commit, reusable workflow reference or product-specific build] |
+| Playback fixture | [profile ID, slot, note layout, trigger and choke notes, CC values, seed, dry and wet pairs] |
 | Tested binary | [path, product ID, format, version, architecture, digest] |
 | Environment | [hardware, OS, host, device or dummy driver, scaling] |
 | Performance | [fixture path, sample rate, blocks, tempo and note or CC timeline] |

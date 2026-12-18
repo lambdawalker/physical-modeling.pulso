@@ -1,0 +1,30 @@
+# Physical modeling and reference fitting
+
+[Pulso guide](../AGENTS.md) · [Parameters](parameters.md) · [Audio thread](host.md) · [Verification](verification.md)
+
+## Start with a gesture
+
+Trace the signal from the player to the microphone. Describe the contact surface, moving body, support, damping, pickup and room. Identify which state can still change **after** impact. Use the lightest model that reproduces the important differences in the chosen playing style.
+
+| Body | First contrast to model | Local example |
+| --- | --- | --- |
+| Stretched skin | Open edge versus center, finger pressure, pitch fall, shell and air | [Cuero membrane](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Membrane.hpp) |
+| Metal shell | Mouth versus body, lip contact, stick rebound and changing hand losses | [Foundry engine](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/Engine.hpp) |
+| Coupled pair | Isolated strike versus transfer through the shared support | [Dueto model notes](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md) |
+| Wood or cavity | Striker noise versus body modes, support and cavity response | [Madera bodies](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Bodies.hpp) and [timbre](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Timbre.hpp) |
+| Hoop and shell | Head-only stroke versus simultaneous rimshot or shell pattern | [Chispa drum](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Drum.hpp) |
+
+## Fit evidence in stages
+
+1. Collect representative strokes, several velocities and repeated hits. Record the source, instrument, technique, dimensions, tuning, mic and processing when known. Separate manufacturer specifications, measurements, listening observations and estimates. Label uncertain strokes in ensemble recordings. Keep private recordings, credentials and access URLs outside Git.
+2. Set aside independent hits for evaluation. Align onsets and compare level-matched, dry audio. Preserve original levels separately for dynamics. A room echo or another drum can resemble a second strike.
+3. Start with an isolated, fixed-seed render. Fit modal frequencies and decay first. Then match attack duration, high-frequency noise, velocity response, position and mute behavior. Finally adjust coupling, pickup, room and variation. Compare the same phrase after each change.
+4. Record the comparison windows, sample rate and units. Use [Cuero's measurement tool](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tools/measure.py) and [model notes](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/docs/Model.md) as examples. Estimate decay only over a usable range above the noise floor. Treat extrapolated decay as an estimate. For inharmonic bodies, track individual partials as well as the strongest peak.
+5. Validate against the reserved examples. Document mismatches and limitations per profile, as in [Foundry's reference notes](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/docs/reference-bells.md). Use synthesized examples for distribution.
+
+## Preserve physical behavior
+
+- Derive modal excitation from contact position, area, force and the motion of each mode. Reuse [Common's resonators](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/resonators.hpp). For circular membranes, the [mode table](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/radial_modes.hpp) and [generator](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/tools/membrane.py) belong together.
+- Sum repeated excitations into ringing state where physically appropriate. Update loss smoothly on grip or choke. For an amplitude decay rate `gamma` per second, the sample multiplier is `exp(-gamma / sampleRate)`. Match the resonator's convention before using it. Releasing the hand can preserve remaining energy. It cannot revive a silent body.
+- Band-limit high modes and contact noise at every supported rate. Bound velocity, stiffness, feedback and simultaneous voices. Check extreme settings, dense rolls, long silence, sample-rate changes and the cost of several instances.
+- Keep intensity differences between strokes. Test every claimed technique against its closest neighbor. A single master-gain change cannot explain a different attack or decay.

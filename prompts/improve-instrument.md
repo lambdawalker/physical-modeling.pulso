@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Use **AUDIT** for investigation and **ALIGN** for authorized repairs. Identify the reported symptom in musical terms. Preserve changes already in the working tree.
 
+For Pulso, locate the [instrument and its default map](../docs/instruments.md). Capture the product commit, dependency pins and the exact bundle loaded by the host. Reproduce with the documented slot, map and controller settings. Where two instruments share code, compare the actual pins before attributing a difference to the library. Use the [shared change procedure](../docs/workspace.md#change-a-shared-library) when the fault spans consumers.
+
 ## Freeze a baseline
 
 - Record the exact revision, installed module path, product IDs, host, starting preset and any cached parameters. Distinguish a stale installed bundle from a source regression. Preserve representative old projects, kits, automation and MIDI fixtures in an appropriate test location.

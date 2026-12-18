@@ -2,6 +2,16 @@
 
 Copy this file to the target project. Replace each bracketed item. Delete irrelevant sections with a short reason if the exclusion could surprise a player.
 
+## Pulso project details
+
+| Decision | Record |
+| --- | --- |
+| Product and repository | [folder, canonical remote, baseline, target branch] |
+| Identity | [brand, stereo and Multi IDs, URIs, application ID and kit path] |
+| Dependencies | [Common and Art revisions, DPF, product-specific exceptions] |
+| Shared work | [who owns each change, affected consumers and adoption order] |
+| Delivery | [platforms, host versions, artifacts and scope for publication] |
+
 ## Musical promise
 
 - **Player and setting** — [who plays it, genre, ensemble and expected use]

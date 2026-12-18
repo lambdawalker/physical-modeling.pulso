@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Use the built product and the supported delivery channel as evidence. Write for the player first. Keep the developer build recipe and the precise agent contract easy to find separately.
 
+Reproduce the [Pulso product example](../docs/instruments.md) using the factory kit. Verify numeric notes, letter shortcuts, selector boundaries, stop behavior and room routing against the shipped build. Link to the product's current repository, give a fallback for a host that captures typing and use the actual package names.
+
 ## First minute
 
 1. Start with the instrument's purpose and one useful sound. Show a real screenshot with the selected part visible and a short, user-triggered audio example.

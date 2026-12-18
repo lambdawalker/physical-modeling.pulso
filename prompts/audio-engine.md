@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Deliver a headless, deterministic sound path plus thin adapters. Begin with the physical cause of the sound and a cost limit. Each audible component should have an independent way to audition or measure its contribution.
 
+Trace the [Pulso host adapter and outputs](../agents/host.md) and [sound model](../agents/sound.md) for the target. First inspect its pinned [Common](../agents/common.md) resonators, MIDI ordering and routing. For a rack, test slots on both sides of the wet return. For a coupled pair, separate energy transfer through the bodies from wet bleed.
+
 ## Choose the mechanism
 
 - For a struck rigid object, a small modal bank with a finite contact pulse is a useful first experiment. Increase the mode count only when residual peaks or listening justify the cost. A broad shell, a bar and a stretched membrane need different frequency relationships.

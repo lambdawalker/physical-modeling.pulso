@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Establish the requested scope before changing any publication workflow. Deliver reproducible artifacts for named targets and an accurate path from download to the first note.
 
+Check [Pulso's release workflow](../agents/release.md) and [current product coverage](../docs/instruments.md#builds-and-downloads). In shared-build products keep the Common submodule and workflow SHA together. Test the staged native archive when adding new inputs. Chispa currently provides Linux packaging through its own scripts.
+
 ## Source and build
 
 - Inventory each application and plug-in variant, product identity, format, OS, architecture, minimum requirements, build toolchain and bundle name. Preserve released IDs. Give a separate multi-output product its own identity where appropriate. A standalone binary is a different deliverable from a VST3 bundle.

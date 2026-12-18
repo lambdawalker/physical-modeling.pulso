@@ -2,6 +2,8 @@
 
 Read [shared rules](shared.md). Deliver a parameter inventory, an audible demonstration for every sound control and a migration check. Work from the parameter all the way to rendered audio, including any host conversion or controller override.
 
+See [Pulso control ownership](../agents/parameters.md). A repeated slot stride affects every later slot. Verify a saved kit with a nondefault value on the last part before and after editing the control table. Sort labels for display without rewriting persisted profile IDs.
+
 ## One contract per control
 
 Use one registry for DSP, UI, automation, MIDI, text formatting, defaults and tests. For each entry record stable ID and symbol, display name, units, scope, legal range, default, taper, step or enumeration, physical meaning, update time, smoothing, dependencies, persistence and test. Keep output meters, commands, editor preferences and expression inputs distinct from automatable sound parameters.

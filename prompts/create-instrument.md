@@ -2,6 +2,8 @@
 
 Use this prompt for **DESIGN** or **IMPLEMENT**. Read [shared rules](shared.md) first. Supply the target and instrument, the playing goal, known hosts and platforms, and any reference media. If a product already exists and the assignment concerns its behavior, use [improve an instrument](improve-instrument.md).
 
+For a Pulso product, start with [workspace setup](../docs/workspace.md) and the [project guide](../agents/project.md). Choose an [instrument to study](../docs/instruments.md) by physical mechanism. Use [Common](../agents/common.md) for the shared build and algorithms and [Art](../agents/art.md) for geometry. Put the new product in its own sibling repository. Test a fresh clone before declaring it independent.
+
 ## DESIGN
 
 1. Start with [instrument research](instrument-research.md). Describe a real player's hands, tools, mounting, release and musical context. Write one short playable phrase showing why the articulations matter. Include a first-use path for someone with only a mouse and laptop keyboard.

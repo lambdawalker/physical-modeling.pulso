@@ -2,6 +2,8 @@
 
 Apply this file once per task. Follow the user's scope and the target's applicable guidance. A Foundry example supplies a starting point. Product decisions belong to the target instrument.
 
+Start with the [Pulso task index](../AGENTS.md) and [workspace map](../docs/workspace.md). Keep the player-facing contract with the product. Shared algorithms belong to Common, procedural geometry to Art and collection-wide instructions here. Each instrument can adopt a new library revision independently.
+
 ## Establish scope
 
 1. Identify the instrument, player, desired gesture, target repo and revision, formats, operating systems, DAWs, hardware constraints and delivery scope. Read its README, build entry points, relevant code, issue, tests and any existing design. Inspect the working tree and preserve unrelated changes.
@@ -20,7 +22,7 @@ Apply this file once per task. Follow the user's scope and the target's applicab
 
 ## Select the implementation
 
-For a new lightweight desktop instrument similar to Foundry, consider a shared C++ engine, DPF VST3 wrapper, small standalone audio and window adapter, stereo main build, optional separate multi-output build, and a scalable 2D editor. Add 3D only when manipulating or seeing the instrument helps the player. Use the target's existing stack if it meets the brief. Compare alternatives using the same host coverage, footprint, implementation cost, licensing and verification criteria.
+The current shared stack uses a C++20 engine, DPF for VST3, SDL2 for standalone playback and separate stereo and Multi plug-in identities. The resizable editor has a playable 2D path and optional model rendering. See [the host guide](../agents/host.md) for stable bus and parameter contracts. Choose new formats or adapters according to the requested hosts, footprint, licensing and verification needs.
 
 Select formats against named hosts. VST3 was the first deliverable in [Foundry](../studies/foundry.md). Add AU, CLAP or another adapter when requested or justified by a host requirement. Verify each format's SDK, distribution terms, host discovery, event semantics and validation procedure for the actual version. A macOS VST3 and standalone alone establish no AU support.
 

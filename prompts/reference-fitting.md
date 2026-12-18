@@ -2,6 +2,8 @@
 
 Use with [shared rules](shared.md). The goal is a playable model that behaves like the reference across gestures. Keep source audio local unless its distribution is explicitly in scope and permitted. The product should run from fitted parameters alone when physical synthesis is requested.
 
+Use the [Pulso measurement examples](../agents/sound.md#fit-evidence-in-stages). A conga fit should track the open tone and muted decay separately. A cowbell fit should compare multiple prominent partials and mouth-to-body balance. Keep the instrument's immutable profile ID when changing fitted values and report any change in saved sound.
+
 ## Prepare the comparison
 
 1. Inventory each source with a stable ID, local checksum, model label and confidence, recording context, original sample rate and channel layout. Inspect picture and audio together for implements, mount and contact location. Preserve channel choice and onset alignment. Avoid summing channels with destructive phase cancellation.
