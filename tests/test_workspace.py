@@ -59,9 +59,16 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(workspace.inspect(path, "Art")[1])
 
     def test_consumer_and_workflow_pins(self):
-        path = self.fixture("Cuero")
         for name in ("Common", "Art"):
-            lib = self.fixture(name)
+            self.fixture(name)
+        for product in ("Cuero", "Dueto", "Foundry", "Madera", "Chispa"):
+            with self.subTest(product=product):
+                self.check_consumer(product)
+
+    def check_consumer(self, product):
+        path = self.fixture(product)
+        for name in ("Common", "Art"):
+            lib = self.base / name
             sub = "Source/vendor/pulso/" + name.lower()
             git(path, "submodule", "add", "-q", str(lib), sub)
             git(path, "config", "-f", ".gitmodules", f"submodule.{sub}.url", workspace.url(name))
@@ -69,9 +76,9 @@ class WorkspaceTests(unittest.TestCase):
         workflow.parent.mkdir(parents=True)
         ref = f"    uses: {workspace.OWNER}/{workspace.PROJECTS['Common']}/.github/workflows/build-vst.yml@"
         workflow.write_text(ref + git(self.base / "Common", "rev-parse", "HEAD") + "\n")
-        self.assertTrue(workspace.inspect(path, "Cuero")[1])
+        self.assertTrue(workspace.inspect(path, product)[1])
         workflow.write_text(ref + "main\n")
-        detail, ok = workspace.inspect(path, "Cuero")
+        detail, ok = workspace.inspect(path, product)
         self.assertFalse(ok)
         self.assertIn("workflow and Common pin differ", detail)
 

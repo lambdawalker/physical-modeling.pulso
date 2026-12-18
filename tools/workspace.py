@@ -18,7 +18,7 @@ PROJECTS = {
     "Madera": "physical-modeling.pulso.clave",
     "Chispa": "physical-modeling.pulso.timbales",
 }
-SHARED_BUILD = {"Cuero", "Dueto", "Foundry", "Madera"}
+SHARED_BUILD = PROJECTS.keys() - {"Pulso", "Common", "Art"}
 
 
 def url(name, ssh=False):

@@ -6,7 +6,7 @@
 
 [Art](https://github.com/lambdawalker/physical-modeling.pulso.art/tree/main/include/pulso/art) stores procedural C++ geometry. The instrument translates its profiles and performed hits into a `Pose`. The model builds a projected `Mesh`. Both renderers and hit testing use that geometry. Profiles, tuning, MIDI routing and audio state stay in the product.
 
-1. Start a family header under `Art/include/pulso/art/` in its own `pulso::art` namespace. Reuse [geometry](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/geometry.hpp), [rack](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/rack.hpp) or [hand-drum primitives](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/hand_drum.hpp). Compare [cowbells](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/cowbells.hpp), [blocks](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/blocks.hpp), [congas](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/congas.hpp) and [bongos](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/bongos.hpp).
+1. Start a family header under `Art/include/pulso/art/` in its own `pulso::art` namespace. Reuse [geometry](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/geometry.hpp), [rack](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/rack.hpp) or [hand-drum primitives](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/hand_drum.hpp). Compare [cowbells](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/cowbells.hpp), [blocks](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/blocks.hpp), [congas](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/congas.hpp), [bongos](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/bongos.hpp) and [timbales](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/timbales.hpp).
 2. Give the pose explicit units, valid defaults, bounded counts and a defined selection. Keep borrowed arrays alive through `build(pose)`. Register the header in [the umbrella include](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art.hpp) and add [model tests](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/tests/models.cpp).
 3. Use [Cuero's adapter](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Art.hpp) as a pattern. Include the family header from `vendor/pulso/art/include/pulso/art/` and alias only needed types. [Scene.hpp](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Scene.hpp) connects the renderer. Portable targets include the same adapter. Advance the Art pin once the header is available remotely.
 4. Keep a reusable mesh per editor on the UI thread. Cache static work. The model compiles into the product. No runtime model download or generated `mesh.inc` is needed.
@@ -15,12 +15,14 @@
 
 `mesh.triangles` contains triples of projected vertices with depth and packed ABGR color. `mesh.articulation(firstVertex)` receives the **first vertex index** of a face. Define a stable mapping from each playable region to its slot and stroke. For example, Cuero uses `100 + slot` for microphone selection. Route that to a mic gesture and keep it out of the note path.
 
-After the [canvas conversion](ui.md), reject clicks outside the stage. For a stage rectangle with top-left `(left, top)` and positive size, use this transform to the centered, y-up model coordinates.
+After the [canvas conversion](ui.md), reject clicks outside the stage. For the 604 × 376 stage with top-left `(left, top)` and positive size, use this transform to the centered, y-up model coordinates.
 
 ```text
 modelX = ((pointerX - left) / width  - 0.5) * 604
 modelY = (0.5 - (pointerY - top) / height) * 376
 ```
+
+[Chispa’s scene](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Scene.hpp) uses a 604 × 240 viewport. In logical canvas coordinates its 3D origin is (520, 230), so the model point is `(x - 520, 230 - y)`. The flat view uses `(x - 520, 217 - y)`. Its CPU depth buffer and picking code use the same projected mesh.
 
 Use [`pm::ui::pick`](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/triangles.hpp) on the displayed pose. It selects the nearest visible face and returns −1 for a miss. The center maps to (0, 0). Test edges, occlusion, maximum slot count, camera changes and focus. Recheck mic and instrument IDs after changing draw order.
 

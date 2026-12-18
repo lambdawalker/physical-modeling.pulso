@@ -6,7 +6,7 @@ Choose checks that exercise the requested change. Documentation edits need link 
 
 ## Establish the target
 
-Use the [workspace parent](../docs/workspace.md) as the working directory. The example path is `~/music/Pulso`. Set `product` to the intended folder. The build commands assume the shared Cuero layout. Use [Chispa's own instructions](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#build-from-source) for its separate build.
+Use the [workspace parent](../docs/workspace.md) as the working directory. The example path is `~/music/Pulso`. Set `product` to the intended folder. The shared commands apply to all five instruments.
 
 ```bash
 cd ~/music/Pulso
@@ -51,7 +51,9 @@ export DEPS="$(mktemp -d "$HOME/.cache/pulso-build.XXXXXXXX")"
 "$product/scripts/test.sh"
 ```
 
-The standalone build generates `voice.inc` and `font.inc` and writes the application under `Source/standalone/out/`. Some tests need the generated includes. Use [Cuero's host test](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tests/host.py) or [Dueto's](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/host.py) with Pedalboard, mido and NumPy, for example `python3 Cuero/Source/tests/host.py Cuero/bin/Cuero.vst3`. For [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/tools/verify-vst3.py) build its comparison renderer first. [Foundry's test](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/test.py) runs inside `Source/` and writes a demo.
+The portable build writes the app under `Source/standalone/out/` and generates `font.inc`. Chispa includes its engine directly and uses `--fonts-only`. The other four also generate `voice.inc`. Build the portable app before running [Chispa’s resize and picking checks](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/portable.cpp). With `DEPS` unset, Chispa builds the system SDL/Cairo standalone instead.
+
+[Chispa’s host test](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/host.py) accepts the stereo VST3 path. Use [Cuero's host test](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tests/host.py) or [Dueto's](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/host.py) with Pedalboard, mido and NumPy, for example `python3 Cuero/Source/tests/host.py Cuero/bin/Cuero.vst3`. For [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/tools/verify-vst3.py) build its comparison renderer first. [Foundry's test](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/test.py) runs inside `Source/` and writes a demo.
 
 ## Collect evidence
 

@@ -52,7 +52,7 @@ For a coupling change, isolate one struck drum, compare both dry returns with th
 
 Play **T T Q T / U T A F** for the contrast between shell, open head, muted stroke and rimshot. MIDI 36–43 control hembra and 44–51 control macho. **I** and **K** choke them individually. CC120 or CC123 clears both and the room. CC1 and the Pressure knob combine by taking the higher value.
 
-Check both VST3 variants before running [the engine and bus tests](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/test.sh). Verify the bundled headers in an isolated checkout. A sibling Art edit may otherwise hide a missing dependency.
+[Art’s timbales model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/timbales.hpp) supplies the pair and the playable regions. [Chispa’s renderer](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Scene.hpp) uses a CPU depth buffer for 3D. Build both VST3 variants and the portable standalone before running [the engine, bus and editor checks](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/test.sh).
 
 ## Builds and downloads
 
@@ -64,6 +64,6 @@ For a versioned build, start with the product's Releases page. For a development
 | Madera | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.clave/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.clave/releases) |
 | Cuero | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.congas/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.congas/releases) |
 | Dueto | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases) |
-| Chispa | [Linux build instructions](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#build-from-source) | [Local packaging script](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/scripts/package.sh) |
+| Chispa | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.timbales/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.timbales/releases) |
 
-Foundry, Madera, Cuero and Dueto use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). For Chispa the verified reference here is the Linux path. Check the product repository for later platform work.
+All five instruments use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Each product pins the workflow to its own Common revision. A version tag triggers publication.

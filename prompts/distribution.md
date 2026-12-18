@@ -2,7 +2,7 @@
 
 Read [shared rules](shared.md). Establish the requested scope before changing any publication workflow. Deliver reproducible artifacts for named targets and an accurate path from download to the first note.
 
-Check [Pulso's release workflow](../agents/release.md) and [current product coverage](../docs/instruments.md#builds-and-downloads). In shared-build products keep the Common submodule and workflow SHA together. Test the staged native archive when adding new inputs. Chispa currently provides Linux packaging through its own scripts.
+Check [Pulso's release workflow](../agents/release.md) and [current product coverage](../docs/instruments.md#builds-and-downloads). Keep the Common submodule and workflow SHA together for every instrument. Test the staged native archive when adding new inputs. Include the generated fonts for Chispa’s portable editor.
 
 ## Source and build
 

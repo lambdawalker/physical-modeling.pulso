@@ -4,7 +4,7 @@ Use this repository for shared documentation, prompts and workspace tools. Work 
 
 ## Locate the target first
 
-1. The documented layout has sibling checkouts, for example `~/music/Pulso/Pulso` for this repository and `~/music/Pulso/Cuero` for the conga VST. Run `python3 tools/workspace.py status` **from this repository** to see the actual local state. [Workspace setup](docs/workspace.md) covers partial checkouts, remotes and the different build layouts.
+1. The documented layout has sibling checkouts, for example `~/music/Pulso/Pulso` for this repository and `~/music/Pulso/Cuero` for the conga VST. Run `python3 tools/workspace.py status` **from this repository** to see the actual local state. [Workspace setup](docs/workspace.md) covers partial checkouts, remotes and pinned dependencies.
 2. From the **parent of this checkout**, set `product=Cuero` or the requested folder before following the product command examples. Inspect `git -C "$product" status --short --branch`, its README and its submodules. Preserve unrelated edits, personal kits and installed binaries.
 3. Identify the player action, expected result, target adapter, relevant version and delivery scope. Capture a baseline before changing an existing instrument. Start a new instrument with one convincing dry stroke and a contrasting gesture.
 4. Follow [the instrument map](docs/instruments.md) for direct links and test entry points. Source links targeting `main` are navigation aids. The target's recorded dependency commits determine the build. Inspect those exact versions for reproduction.
@@ -28,7 +28,7 @@ Use this repository for shared documentation, prompts and workspace tools. Work 
 ## Choose the owner
 
 - [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) owns shared algorithms, renderer support and tooling. [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) owns geometry, animation and region IDs. Keep product voicing, profile data, mappings, state, tests and branding with each instrument.
-- Cuero, Dueto, Foundry and Madera pin both libraries under `Source/vendor/pulso/`. Their Common commit must match the reusable workflow reference. Chispa has its own Makefile, bundled headers and Linux packaging. Check its build separately.
+- All five instruments pin Common and Art under `Source/vendor/pulso/`. The Common commit must match the reusable workflow reference. Run `python3 tools/workspace.py check` here to verify the pins. Chispa uses the shared build with a CPU renderer for the timbales.
 - Apply the [shared principles](prompts/shared.md) within the user's scope. Preserve plug-in identities, parameter indices, MIDI maps, saved sessions and bus order. Keep the audio thread bounded and independent of graphics. Keep private media and credentials outside repositories.
 - Record what changed, how to hear or reproduce it, checks actually run, remaining gaps and artifact locations. Respect the requested scope for installs, pushes, tags and publication.
 
