@@ -15,7 +15,8 @@ permissions:
   contents: read
 concurrency:
   group: pulso-suite-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  # Let a new review commit supersede an older build. Never interrupt a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   plan:
@@ -72,13 +73,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2t64 libx11-xcb1 libxext6 libxrandr2 libcairo2
       - name: Get the shared VST3 factory checker
+        timeout-minutes: 3
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: lambdawalker/physical-modeling.pulso.common
           ref: 4400e27d774d8da3759fad7fcc70c5fa53effd43
           path: build/common
-          sparse-checkout: tools/check_vst3.py
-          sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Exercise selection, upgrade, repair, VST3 loading and audio
         run: python3 tools/smoke_suite.py
