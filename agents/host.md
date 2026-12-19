@@ -20,15 +20,18 @@ The standard stack uses C++20, GNU Make, DPF for VST3 and SDL2 for the standalon
 
 ## Give every output a stable destination
 
-Start with stereo. Where Multi exposes `N` dry stereo pairs plus one wet return, declare `2 * (N + 1)` channels. In [`pm::audio::Outputs<N, RoomPair>`](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp), `RoomPair` is **zero-based**. Pass the true output span to `Block` and check `clear(frames)` before accessing `voice(slot)` and `wet()`.
+Stereo declares two channels. Each current Multi build reserves A and B for each of `N` parts plus one fixed Room pair, so the host sees `2 × (2N + 1)` channels in every mode. The [output helper](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) with `N` voices only accounts for the original grouped span. Include the appended pairs when declaring ports and clearing the complete buffer.
 
-| Product | Dry slots | Wet pair in a DAW, counted from 1 | Channels |
-| --- | ---: | ---: | ---: |
-| Cuero | 7 | 8 | 16 |
-| Dueto | 3 | 4 | 8 |
-| Foundry and Madera | 13 | 5 | 28 |
-| Chispa | 2 | 3 | 6 |
-| Semilla | 2 | 3 | 6 |
-| Surco | 2 (body and scraper) | 3 | 6 |
+| Product | Parts | Room pair (one-based) | B pairs | Host channels |
+| --- | ---: | ---: | --- | ---: |
+| Cuero | 7 | 8 | 9–15 | 30 |
+| Dueto | 3 | 4 | 5–7 | 14 |
+| Foundry and Madera | 13 | 5 | 15–27 | 54 |
+| Chispa, Semilla and Surco | 2 | 3 | 4–5 | 10 |
 
-Foundry and Madera reserve the fifth pair even when additional slots are active. Keep bus positions fixed when the player changes the count. Check that DPF port names, declared channels and actual writes agree. Excite one slot at a time with the room disabled, then isolate the return. Inactive pairs must stay silent. See [Dueto's bus test](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/buses.cpp).
+Keep the original indices fixed, including the gap for Room after the fourth rack slot. For zero-based part `i` and zero-based Room index `r`, the primary pair is `i + (i >= r)` and B is `N + 1 + i`. Validate the [player map](../docs/instruments.md#route-the-microphones) against each product's `DistrhoPluginInfo.h`, port groups and actual writes.
+
+1. Exercise **One mix** and disabled **Independent outs**. Check the entire mix on the first pair and silence elsewhere.
+2. Select **By instrument** with room and bleed off. Excite each part, then enable the wet return and check Room in isolation.
+3. Select **By mic**, switch B on and check both pickups. Mute one, verify its return and repeat after switching back to One mix. Check inactive parts for stale output.
+4. Run the [native route checks](../docs/escenario.md#regression-checks) and a host test such as [Chispa's bus test](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/buses.cpp). The engine render alone cannot verify host enumeration or bus names.

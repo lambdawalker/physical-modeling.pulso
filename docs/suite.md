@@ -10,6 +10,10 @@ Download **one installer for your system**. Every suite release lists the exact 
 
 Updates replace only selected, older instruments. The installer can repair missing binaries at the same version. It skips newer versions even during repair. A later suite can add new instruments by default. Deselecting an installed instrument leaves its files on disk. Each instrument includes its standalone app, stereo VST3 and Multi VST3 together. Personal presets and project files stay outside that installation.
 
+## Check which features are installed
+
+Compare the instrument versions in the release notes or `pulso-suite.json` with the [feature guide](roadmap.md). The suite number identifies an installer edition. It does not set the version of every plug-in. If a newer build adds microphone outputs, rescan the Multi bundle in the host. It starts in **One mix**. [Choose a split route](instruments.md#route-the-microphones) before recording stems. [Escenario and the modeling lab](escenario.md) run separately from the installed instruments.
+
 ## Windows x64
 
 Run the unsigned `Windows-x64-Setup.exe` from the suite release. It uses Windows .NET Framework 4.8 and runs under your account. The default VST3 destination is `%LOCALAPPDATA%\Programs\Common\VST3`. Start the apps from the Start menu. Remove instruments individually through **Settings → Apps → Installed apps**.

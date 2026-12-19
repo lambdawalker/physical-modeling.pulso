@@ -33,18 +33,19 @@ The model derives lip contact from the point and the reach of the stick. A hit n
 
 ## Shakers and scrapers
 
-For a shaker or scraper, the path between two positions can matter as much as the endpoints. Try the current gestures first, then change one part of the motion. The experiments below are open questions.
+A shaker remembers grains in flight. A scraper follows the path across successive ridges. In both cases a change during motion can matter more than the initial position. Try these comparisons with the factory map and with variation and Player humanization off.
 
-| Instrument | What you can play now | What the engine remembers |
-| --- | --- | --- |
-| [Semilla](instruments.md#semilla) | Play Q then W for a push and return. Hold U for a roll, release it and listen to the last grains settle. Compare that release with a catch on I. | [The shaker model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Model.md) schedules groups of impacts. Motion inside the instrument can continue after the hand stops. |
-| [Surco](instruments.md#surco) | Send CC1 to place the scraper silently. Move it across the ridges, reverse, then hold still. Change CC20 pressure during the pass. | [The scraper model](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/docs/Model.md) follows travel, crosses successive ridges and excites the body and rubbing sound. Once the tool stops, the tail can decay. |
+### Semilla and the end of a stroke
 
-**Shaker experiment.** Keep hand travel and overall duration fixed. Compare a gradual stop with abrupt braking. Can a player shape when the grains land and how they settle independently of loudness? Compare the result with Semilla's existing push, return and catch.
+Choose Rawhide and **Inertia**. Repeat Q (MIDI 36) at a fixed velocity and Travel. Compare left Brake at 0% and 100%. Listen for when the grain impacts bunch together, then reverse quickly with W (37). Catch with I (43) to stop the left hand. Brake controls the stop of the next push or pull. Grip acts during the sound.
 
-**Scraper experiment.** Repeat one pass with the same speed and pressure. Would moving the tool sideways across the width of the ridges, or engaging fewer tines, give useful control over the texture? Compare with Surco's existing angle and pressure controls. Listen to the body and scraper outputs separately before adding another control.
+Inertia applies to Maraca Large and Maraca Medium. Rolls, doubles and other profiles retain their existing behavior. [Play the stop](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/README.md#play-the-stop) or inspect the [packet model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Model.md).
 
-These experiments leave the choice of physical variables, MIDI assignments and engine changes open. An instrument can use one position, a path over time or several coupled motions where the technique warrants it.
+### Surco and the width of the rake
+
+Choose **Surface** on Cuban Gourd or Guicharo. The first CC1 places the tool silently. Move CC1 for travel, reverse direction and pause. Set CC25 to 64 and then 96 on successive passes. Placement alone creates no ridge crossings. On Guicharo, move CC26 from 64 toward either extreme. Wrist lean reduces the number of loaded tips from five to three. A single stick has no rake to tilt.
+
+Compare the [matched examples and measurements](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/docs/Surface.md). Use [By instrument](instruments.md#route-the-microphones) to separate the body and scraper. Other profiles retain Classic behavior.
 
 ## Share code where the behavior matches
 

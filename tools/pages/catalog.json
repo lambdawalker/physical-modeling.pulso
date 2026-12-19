@@ -1,0 +1,79 @@
+{
+  "Foundry": {
+    "family": "Cowbells",
+    "art": "cowbells",
+    "wav": "Ensemble",
+    "mid": "Salsa-phrases",
+    "shot": "Viewport",
+    "track": "Bell ensemble",
+    "parts": 13,
+    "room": 5,
+    "intro": "Strike the mouth, the bend or the side of a bell. Build a rack of up to thirteen voices and shape the ring with your grip."
+  },
+  "Cuero": {
+    "family": "Congas",
+    "art": "congas",
+    "wav": "Cuero",
+    "mid": "Cuero",
+    "shot": "Viewport",
+    "track": "Eight-bar marcha",
+    "parts": 7,
+    "room": 8,
+    "intro": "Play a conga, tumba and quinto with independent control of hand shape, strike position and release."
+  },
+  "Dueto": {
+    "family": "Bongos & campana",
+    "art": "bongos",
+    "wav": "Dueto",
+    "mid": "Dueto",
+    "shot": "Viewport",
+    "track": "Martillo and bell",
+    "parts": 3,
+    "room": 4,
+    "intro": "Move a martillo between two connected heads, then answer the bongos with the bright edge of a campana."
+  },
+  "Chispa": {
+    "family": "Timbales",
+    "art": "timbales",
+    "wav": "Cascara",
+    "mid": "Cascara",
+    "shot": "Chispa",
+    "track": "Cáscara",
+    "parts": 2,
+    "room": 3,
+    "intro": "Switch between head, hoop and steel shell. Play a cáscara with one hand and answer on the other drum."
+  },
+  "Madera": {
+    "family": "Claves & blocks",
+    "art": "blocks",
+    "wav": "Son-Rumba",
+    "mid": "Son-Rumba",
+    "shot": "Rack",
+    "track": "Son and rumba",
+    "parts": 13,
+    "room": 5,
+    "intro": "Start with a pair of claves. Change the wood and striker, then build a rack of blocks and slit drums."
+  },
+  "Semilla": {
+    "family": "Maracas & shakers",
+    "art": "shakers",
+    "wav": "Seeds",
+    "mid": "Seeds",
+    "shot": "Inertia",
+    "track": "Seeds",
+    "parts": 2,
+    "room": 3,
+    "intro": "Shape a rhythm with two moving hands. Hear grains travel, strike the shell and settle after each reversal."
+  },
+  "Surco": {
+    "family": "Güiros & scrapers",
+    "art": "scrapers",
+    "wav": "Surco",
+    "mid": "Surco",
+    "shot": "Surface",
+    "track": "Cuban gourd",
+    "parts": 2,
+    "room": 3,
+    "intro": "Drag a stick across a gourd or lean a rake into a güira. Each crossing of a ridge excites the body and the tool."
+  }
+}

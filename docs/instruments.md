@@ -4,7 +4,7 @@
 
 Use the factory patch, first part selected and default note layout for these checks. MIDI numbers are independent of a DAW's octave naming. Try the direct strokes before starting a phrase. If a DAW intercepts typing, send the same notes from its piano roll.
 
-| Instrument | First note | Choke first part | Pattern triggers | Multi dry pairs | Wet pair |
+| Instrument | First note | Choke first part | Pattern triggers | Part pairs or A | Room |
 | --- | --- | --- | --- | --- | --- |
 | Foundry | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
 | Madera | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
@@ -15,6 +15,25 @@ Use the factory patch, first part selected and default note layout for these che
 | Surco | Q · 36 | Space · 35 clears all sound | Hold 30–34 for grooves or K · 51 for a roll | 1–2 | 3 |
 
 Pair numbers above start at 1 as shown to a player. The [Common output helper](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) takes zero-based indices. A choke targets a sounding body. Stopping a running pattern or clearing an entire room return is a separate operation.
+
+## Route the microphones
+
+A fresh Multi instance sends **One mix** to stereo pair 1. To split it, open **Model + I/O → Outputs**, leave **Independent outs** enabled and click the route name. The standard VST3 and standalone stay stereo.
+
+- **By instrument** combines A and B on the part pairs above. Connect Room separately. Use this mode to recover the older split layout.
+- **By mic** keeps A on those same pairs and adds B in part order. Choose **Live stage** on the current strip or set a B pattern in **Mic + FX → Mics**. An off or muted B produces silence.
+- If the host still shows the old count, rescan Multi and enable the extra returns. Pair 1 means channels 1 and 2. Pair 5 means channels 9 and 10.
+
+| Multi build | Part order | B pairs in By mic | Total pairs |
+| --- | --- | --- | ---: |
+| Foundry, Madera | Slots 1–13, with Room between primary slots 4 and 5 | 15–27 | 27 |
+| Cuero | Drums 1–7 | 9–15 | 15 |
+| Dueto | Macho, hembra, campana | 5–7 | 7 |
+| Chispa | Hembra, macho | 4–5 | 5 |
+| Semilla | Left, right | 4–5 | 5 |
+| Surco | Body, scraper | 4–5 | 5 |
+
+**Example.** In Cuero Multi, connect pairs 1, 8 and 9. Play MIDI 36 with By mic and Live stage on drum 1. Solo 1 for A and 9 for B. Pair 8 carries the room when a wet return is present. [Escenario exports](escenario.md#export-to-the-daw) use a different channel order.
 
 ## Foundry
 
