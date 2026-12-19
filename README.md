@@ -6,6 +6,10 @@ Pulso is a family of physically modeled percussion instruments. **Start with wha
 
 [Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Set up a workspace](docs/workspace.md) · [Pin development commits](docs/dependencies.md#develop-without-tags) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
+## Install Pulso Suite
+
+[Download the offline installer](https://github.com/lambdawalker/physical-modeling.pulso/releases) for Windows, macOS or Debian/Ubuntu. Each edition lists its included instruments. Run the latest installer to add instruments or update older versions while preserving your existing VST3 folders. See [installation, repair and release details](docs/suite.md).
+
 ## Instruments
 
 Use the on-screen piano if a host captures letter keys. These gestures assume the factory layout and the first part selected. Each name opens that instrument's source and player guide.
@@ -26,7 +30,7 @@ See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI m
 
 | Repository | Responsibility |
 | --- | --- |
-| [Pulso](AGENTS.md) | Global documentation, agent workflows, engineering examples, templates and workspace checks |
+| [Pulso](AGENTS.md) | Suite installers and releases, global documentation, agent workflows, engineering examples, templates and workspace checks |
 | [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) | Reusable audio, MIDI and UI code, strike physics, portable tools and the shared build workflow |
 | [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) | Procedural 3D geometry, motion, picking regions and model tests |
 | The seven instrument repositories | Instrument physics, controls, interaction, compatibility, demos, packages and acceptance tests |

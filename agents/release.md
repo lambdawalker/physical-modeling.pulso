@@ -2,6 +2,10 @@
 
 [Pulso guide](../AGENTS.md) · [Common](common.md) · [Verification](verification.md)
 
+## Release the collection
+
+[Pulso Suite](../docs/suite.md#how-a-suite-is-released) collects independently versioned release assets. Its [workflow](../.github/workflows/release-suite.yml) tests native installers on all three systems. Keep individual product builds and releases in their own repositories.
+
 ## Reuse the shared build
 
 Start with [Cuero's caller](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/.github/workflows/release.yml) and [Common's reusable workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). The product supplies its trigger, product name, slug, Debian package name, optional listening guide and release job. Put cross-platform build changes in Common and keep product-specific metadata, assets and tests in the instrument.
