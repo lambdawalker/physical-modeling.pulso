@@ -114,6 +114,8 @@ def smoke(root):
             missing.unlink()
         install()
         assert missing.is_file()
+        run(sys.executable, "build/common/tools/check_vst3.py", "--load",
+            *(folder / (name + suffix) for name in names for suffix in (".vst3", "Multi.vst3")))
         for name in names:
             if name != first:
                 assert plugin(name).stat().st_mtime_ns == before[plugin(name)]

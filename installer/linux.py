@@ -72,8 +72,13 @@ def install(archive, selected, temp):
     if not packages:
         return
     # Resolve dependencies without changing the system or downloading packages.
-    subprocess.run(["apt-get", "--simulate", "--no-download", "--no-remove", "--no-install-recommends",
-                    "install", *packages], check=True)
+    simulation = subprocess.check_output(
+        ["apt-get", "--simulate", "--no-download", "--no-remove", "--no-install-recommends",
+         "install", *packages], text=True, env=dict(os.environ, LC_ALL="C"))
+    required = {line.split()[1].split(":")[0] for line in simulation.splitlines() if line.startswith("Inst ")}
+    missing = required - {p["debian"] for p, _ in selected}
+    if missing:
+        raise RuntimeError("Install these system dependencies first: " + ", ".join(sorted(missing)))
     for _, folder in selected:
         folder.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=folder):

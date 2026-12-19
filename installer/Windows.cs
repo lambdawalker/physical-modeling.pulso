@@ -105,6 +105,7 @@ public class Setup {
     const string Preferences = @"HKEY_CURRENT_USER\Software\Pulso\Suite";
     string folder = Path.Combine(Programs, @"Common\VST3");
     bool repair;
+    string[] otherExclusions;
 
     public static Stream Resource(string name) {
         return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
@@ -118,7 +119,7 @@ public class Setup {
             p.Install();
         }
         Registry.SetValue(Preferences, "Excluded", instruments.Where(p => !p.Selected)
-            .Select(p => p.name).ToArray(), RegistryValueKind.MultiString);
+            .Select(p => p.name).Concat(otherExclusions).ToArray(), RegistryValueKind.MultiString);
     }
 
     static Label Caption(string text, int width) {
@@ -146,12 +147,10 @@ public class Setup {
                                    Caption("Available", 105), Caption("Action", 100)})
             header.Controls.Add(label);
         panel.Controls.Add(header);
-        var rows = new List<CheckBox>();
         foreach (var p in instruments) {
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             var box = new CheckBox { Text = p.name, Checked = p.Selected, Enabled = p.Needed,
                                      Width = 165, Height = 29 };
-            rows.Add(box);
             box.CheckedChanged += delegate { p.Selected = box.Checked; };
             row.Controls.Add(box);
             row.Controls.Add(Caption(p.Installed ?? "—", 105));
@@ -203,6 +202,7 @@ public class Setup {
             using (var stream = new StreamReader(Resource("pulso-suite.json")))
                 setup = new JavaScriptSerializer().Deserialize<Setup>(stream.ReadToEnd());
             var excluded = (string[])Registry.GetValue(Preferences, "Excluded", null) ?? new string[0];
+            setup.otherExclusions = excluded.Except(setup.instruments.Select(p => p.name)).ToArray();
             string[] only = null;
             for (int i = 0; i < args.Length; i++) {
                 switch (args[i]) {

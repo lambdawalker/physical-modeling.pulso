@@ -18,7 +18,6 @@ let payload = resources.appendingPathComponent("Payload")
 let prefs = UserDefaults.standard
 var folder = home.appendingPathComponent("Library/Audio/Plug-Ins/VST3")
 var repair = false
-var only: Set<String>?
 let silent = CommandLine.arguments.contains("--yes")
 
 func failure(_ message: String) -> NSError {

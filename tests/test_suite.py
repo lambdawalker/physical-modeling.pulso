@@ -3,6 +3,7 @@ import copy
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -101,6 +102,50 @@ class ReleaseTests(unittest.TestCase):
             for bad in [asset("setup", b"changed"), asset("other"), dict(asset("setup"), digest=None)]:
                 with self.assertRaises(ValueError):
                     suite.pending({"assets": [bad]}, files)
+
+
+    def test_publish_only_after_verification_and_idempotent_retry(self):
+        manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
+        history = []
+        calls = []
+
+        def gh(args, check):
+            self.assertTrue(check)
+            self.assertEqual(args[:2], ["gh", "release"])
+            action = args[2]
+            calls.append(action)
+            if action == "create":
+                self.assertIn("--draft", args)
+                history.append({"tag_name": args[3], "draft": True, "prerelease": False, "assets": []})
+            elif action == "upload":
+                for file in args[4:args.index("--repo")]:
+                    history[0]["assets"].append(asset(file.name, file.read_bytes()))
+            elif action == "edit":
+                self.assertEqual(len(history[0]["assets"]), 5)
+                self.assertIn("--draft=false", args)
+                history[0]["draft"] = False
+            else:
+                self.fail("Unexpected operation")
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(suite, "DIST", Path(temp)), \
+                patch.object(suite, "releases", return_value=history), \
+                patch.dict(os.environ, GITHUB_SHA="123"), patch.object(subprocess, "run", side_effect=gh):
+            (suite.DIST / suite.MANIFEST).write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                suite.publish(manifest)
+            self.assertFalse(calls)
+            for platform in suite.OUTPUTS:
+                (suite.DIST / suite.filename(manifest, platform)).write_bytes(b"binary")
+            suite.publish(manifest)
+            suite.publish(manifest)
+            self.assertEqual(calls, ["create", "upload", "edit"])
+            history[0]["assets"].pop()
+            suite.publish(manifest)
+            self.assertEqual(calls[-1], "upload")
+            history[0]["assets"][0]["digest"] = "sha256:" + "0" * 64
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                suite.publish(manifest)
+            self.assertEqual(len(calls), 4)
 
 
 class LinuxTests(unittest.TestCase):
