@@ -79,7 +79,7 @@ Drag along the ridges, send CC1 or hold 60 and automate Scrape position. The fir
 
 ## Builds and downloads
 
-For a versioned build, start with the product's Releases page. For a development build, open a successful Actions run for the desired revision. Under Artifacts, select the product packages and, for macOS, the separate installer. `native-inputs` is an intermediate archive. A published version and a successful development build can differ.
+For a single offline installer with all published instruments, see [Pulso Suite](suite.md). For an individual versioned build, start with the product's Releases page. For a development build, open a successful Actions run for the desired revision. Under Artifacts, select the product packages and, for macOS, the separate installer. `native-inputs` is an intermediate archive. A published version and a successful development build can differ.
 
 | Product | Build and test | Versioned packages |
 | --- | --- | --- |

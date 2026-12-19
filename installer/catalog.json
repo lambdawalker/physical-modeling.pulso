@@ -1,0 +1,9 @@
+{
+  "Foundry": {"windowsKey": "FoundryCowbell", "debian": "foundry-cowbell"},
+  "Madera":  {"windowsKey": "MaderaClaves",   "debian": "madera-claves"},
+  "Cuero":   {"windowsKey": "CueroCongas",    "debian": "cuero-congas"},
+  "Dueto":   {"windowsKey": "DuetoBongos",    "debian": "dueto-bongos"},
+  "Chispa":  {"windowsKey": "ChispaTimbales", "debian": "chispa-timbales"},
+  "Semilla": {"windowsKey": "SemillaShakers", "debian": "semilla-shakers"},
+  "Surco":   {"windowsKey": "SurcoScrapers",  "debian": "surco-scrapers"}
+}

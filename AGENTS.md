@@ -1,6 +1,6 @@
 # Working on Pulso
 
-Use this repository for shared documentation, prompts and workspace tools. Work on instrument behavior in the named product repository. Read the guide for the task and the target's own instructions. A short, focused fix rarely needs every document here.
+Use this repository for [Pulso Suite](docs/suite.md), shared documentation, prompts and workspace tools. Work on instrument behavior in the named product repository. Read the guide for the task and the target's own instructions. A short, focused fix rarely needs every document here.
 
 ## Locate the target first
 
@@ -34,4 +34,4 @@ Use this repository for shared documentation, prompts and workspace tools. Work 
 
 ## Maintain this repository
 
-Keep operational details in `agents/`, reusable assignments in `prompts/`, blank records in `templates/` and revision-specific examples in `studies/`. Link between them. Update [the workspace map](tools/workspace.py) and [instrument notes](docs/instruments.md) when adding a product. Run `python3 tools/check_docs.py` here. With all sibling checkouts available, also run `python3 tools/check_docs.py --sources` and `python3 tools/workspace.py check`.
+Keep operational details in `agents/`, reusable assignments in `prompts/`, blank records in `templates/` and revision-specific examples in `studies/`. Link between them. Update [the workspace map](tools/workspace.py), [installer catalog](installer/catalog.json) and [instrument notes](docs/instruments.md) when adding a product. Run `python3 tools/check_docs.py` here. With all sibling checkouts available, also run `python3 tools/check_docs.py --sources` and `python3 tools/workspace.py check`.
