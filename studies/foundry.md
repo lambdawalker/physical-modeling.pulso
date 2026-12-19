@@ -133,8 +133,8 @@ Run from a checkout of the pinned Foundry revision. Follow its [build instructio
 results="$(mktemp -d)"
 scripts/test.sh
 scripts/test-release.sh
-python3 Source/tools/reference-check.py --demo "$results/reference.wav"
-python3 Source/tools/reference-check.py --audio "$REFERENCE_AUDIO_DIR"
+uv run --with numpy Source/tools/reference-check.py --demo "$results/reference.wav"
+uv run --with numpy,scipy,av Source/tools/reference-check.py --audio "$REFERENCE_AUDIO_DIR"
 ```
 
 Set `REFERENCE_AUDIO_DIR` to the local directory of matching tracks before the optional final command. The demo can be generated without source media. The guide, tests and case study should always distinguish observations from inherited assumptions. For a new instrument begin with the [brief](../templates/instrument-brief.md).

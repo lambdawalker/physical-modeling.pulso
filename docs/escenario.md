@@ -4,10 +4,10 @@ Escenario is an offline mixer for a Pulso performance. Each instrument starts wi
 
 ## Build and listen
 
-Use the [sibling workspace layout](workspace.md) with the seven modeling branches and their pinned submodules checked out. The build needs a C++20 compiler and Python 3.10 or newer on Linux. Run from the Pulso checkout.
+Use the [sibling workspace layout](workspace.md) with the seven modeling branches and their pinned submodules checked out. The build needs a C++20 compiler and `uv` on Linux. Run from the Pulso checkout.
 
 ```sh
-python3 tools/escenario/build.py -o Escenario.html
+uv run tools/escenario/build.py -o Escenario.html
 ```
 
 Open the generated page in a recent desktop browser. The build compiles the seven engines individually in a temporary directory. Each renders MIDI at 48 kHz with two nearby strikes or strokes and a third after a gap. It checks the default, grouped and individual outputs, then verifies that repeating each take produces identical PCM. No files from your session are embedded.
@@ -39,8 +39,8 @@ In Modeling lab, import a reference and choose a native example or import a simu
 Create a baseline from a known checkout. Rerun the check after an engine or voicing change using the same compiler and platform.
 
 ```sh
-python3 tools/escenario/build.py --baseline my-baseline.json
-python3 tools/escenario/build.py --check my-baseline.json --tolerance 1.0
+uv run tools/escenario/build.py --baseline my-baseline.json
+uv run tools/escenario/build.py --check my-baseline.json --tolerance 1.0
 node tools/escenario/test.js
 ```
 
