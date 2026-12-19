@@ -210,7 +210,9 @@ def build(manifest, platform):
                         "/reference:System.Web.Extensions.dll", f"/out:{output}", *resources,
                         SOURCE / "Windows.cs"], check=True)
     else:
-        subprocess.run(["bash", SOURCE / "macos.sh", root, output, manifest["version"]], check=True)
+        disks = [value for p in products for value in
+                 (root / p["assets"]["macos"]["file"], p.get("bundleSuffix", ""))]
+        subprocess.run(["bash", SOURCE / "macos.sh", root, output, manifest["version"], *disks], check=True)
     print(output)
 
 

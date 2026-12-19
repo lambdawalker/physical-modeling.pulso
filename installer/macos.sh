@@ -4,6 +4,8 @@ set -euo pipefail
 root=$1
 output=$2
 version=$3
+shift 3
+[[ $# -ge 2 && $(($# % 2)) -eq 0 ]] || exit 1
 work=$(mktemp -d)
 mount="$work/mount"
 trap 'if mount | grep -Fq " on $mount "; then hdiutil detach "$mount" || exit 1; fi; rm -rf "$work"' EXIT
@@ -11,14 +13,13 @@ app="$work/disk/Install Pulso.app"
 resources="$app/Contents/Resources"
 mkdir -p "$resources/Payload" "$app/Contents/MacOS"
 cp "$root/pulso-suite.json" "$resources/"
-for disk in "$root"/*.dmg; do
+while [[ $# -gt 0 ]]; do
+    disk=$1
+    suffix=$2
+    shift 2
     product=$(basename "$disk" | cut -d- -f1)
     hdiutil attach -readonly -quiet -nobrowse -mountpoint "$mount" "$disk"
     source="$mount/Install $product.app/Contents/Resources/Payload"
-    suffix=$(uv run python -c 'import json, sys
-matches = [p for p in json.load(sys.stdin) if p["name"] == sys.argv[1]]
-assert len(matches) == 1
-print(matches[0].get("bundleSuffix", ""))' "$product" < "$root/pulso-suite.json")
     for bundle in "$product.app" "$product$suffix.vst3" "${product}Multi$suffix.vst3"; do
         target="$resources/Payload/$bundle"
         ditto "$source/$bundle" "$target"

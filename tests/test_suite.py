@@ -48,6 +48,21 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(item["bundleSuffix"], "-" + version)
                 self.assertEqual(linux.stems(item), [name + "-" + version, name + "Multi-" + version])
 
+    def test_mac_disks_pair_with_their_own_bundle_suffix(self):
+        catalog = json.loads((suite.SOURCE / "catalog.json").read_text())
+        instruments = [suite.resolve(name, catalog[name], [release(version, name)])
+                       for name, version in [("Foundry", "3.6.0"), ("Cuero", "1.3.0")]]
+        with tempfile.TemporaryDirectory() as work, patch.object(suite, "fetch"), \
+                patch.object(suite, "BUILD", Path(work)), patch.object(suite, "DIST", Path(work) / "dist"), \
+                patch.object(suite.subprocess, "run") as run:
+            manifest = {"version": "2026.12.3", "instruments": instruments}
+            (suite.BUILD / suite.MANIFEST).write_text(json.dumps(manifest))
+            suite.build(manifest, "macos")
+            root = suite.BUILD / "macos"
+            self.assertEqual(run.call_args.args[0][-4:], [
+                root / "Foundry-3.6.0-macOS-universal.dmg", "",
+                root / "Cuero-1.3.0-macOS-universal.dmg", "-1.3.0"])
+
     def test_numeric_versions_unreleased_preview_and_drafts(self):
         items = [release("2.0.0", draft=True), release("4.0.0", prerelease=True), release("2.5.0-rc1")]
         self.assertIsNone(suite.resolve("Cuero", {}, items))
