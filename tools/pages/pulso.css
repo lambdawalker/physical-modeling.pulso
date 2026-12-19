@@ -52,8 +52,24 @@ section {padding: clamp(2.8rem,6vw,5.1rem) 0; border-bottom: 1px solid var(--lin
 audio {flex: 1; min-width: 230px; max-width: 450px; height: 44px}
 .hero + section {border-top: 1px solid var(--line)}
 .gallery, .steps {display: grid; gap: 1.3rem; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 2rem}
-.gallery a {border: 1px solid var(--line); border-radius: 13px; padding: 1.15rem}
-.gallery a:hover {border-color: var(--mint); text-decoration: none}
+.instrument {border: 1px solid var(--line); border-radius: 13px; display: flex; flex-direction: column}
+.gallery .guide {display: block; padding: 1.15rem; flex: 1}
+.instrument:hover, .instrument:focus-within {border-color: var(--mint)}
+.gallery .guide:hover {text-decoration: none}
+#downloads {margin-top: 1.6rem}
+.downloads {display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .45rem; margin-top: .6rem}
+.downloads a {display: block; text-decoration: none; padding: .75rem .65rem; font-size: .88rem; font-weight: 650;
+  background: var(--panel); border-radius: .5rem; border: 1px solid var(--line)}
+.downloads a:hover {color: white; border-color: var(--mint)}
+.downloads a span {display: block; font-size: .71rem; font-weight: 450; color: var(--quiet)}
+.gallery .downloads {margin: 0 .8rem .8rem; gap: .25rem}
+.gallery .downloads a {text-align: center; padding: .65rem .1rem; font-size: .78rem}
+.transfer {padding-top: 12vh; max-width: 36rem}
+.transfer p {overflow-wrap: anywhere}
+@media (max-width: 470px) {
+  #downloads .downloads {grid-template-columns: 1fr}
+  #downloads .downloads a {display: flex; align-items: center; justify-content: space-between}
+}
 .gallery img {width: 100%}
 .gallery p {display: flex; align-items: center; justify-content: space-between; font-size: 1.38rem; padding-top: .7rem; letter-spacing: -.035em}
 .gallery span {color: var(--mint)}
@@ -105,7 +121,7 @@ table {border-collapse: collapse; width: 100%; font-variant-numeric: tabular-num
   dl {grid-template-columns: 1fr}
   dt {padding-bottom: .5rem}
   dd {padding-top: 0; border: 0}
-  .gallery a {padding: .75rem}
+  .gallery .guide {padding: .75rem}
   .gallery p {font-size: 1.14rem}
   .gallery {gap: .7rem}
   th,td {padding: .8rem .3rem}

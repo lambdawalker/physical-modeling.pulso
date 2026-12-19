@@ -12,7 +12,20 @@ Pulso is a family of physically modeled percussion instruments. **Start with wha
 
 ## Install Pulso Suite
 
-[Download the offline installer](https://github.com/lambdawalker/physical-modeling.pulso/releases) for Windows, macOS or Debian/Ubuntu. Each edition lists its included instruments. Run the latest installer to add instruments or update older versions while preserving your existing VST3 folders. See [installation, repair and release details](docs/suite.md).
+Choose the offline suite for all seven instruments or download one instrument. These links select the latest complete stable release for each product. Each installer includes the standalone app, stereo VST3 and Multi VST3.
+
+| Download | Windows x64 | macOS universal | Debian / Ubuntu amd64 |
+| --- | --- | --- | --- |
+| **Pulso Suite** | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Pulso/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Pulso/macos/) | [Installer .pyz](https://lambdawalker.github.io/physical-modeling.pulso/download/Pulso/linux/) |
+| Foundry | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Foundry/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Foundry/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Foundry/linux/) |
+| Madera | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Madera/linux/) |
+| Cuero | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Cuero/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Cuero/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Cuero/linux/) |
+| Dueto | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Dueto/linux/) |
+| Chispa | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Chispa/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Chispa/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Chispa/linux/) |
+| Semilla | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Semilla/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Semilla/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Semilla/linux/) |
+| Surco | [Setup.exe](https://lambdawalker.github.io/physical-modeling.pulso/download/Surco/windows/) | [Disk image](https://lambdawalker.github.io/physical-modeling.pulso/download/Surco/macos/) | [Package .deb](https://lambdawalker.github.io/physical-modeling.pulso/download/Surco/linux/) |
+
+For checksums and previous editions, see [suite releases](https://github.com/lambdawalker/physical-modeling.pulso/releases). See [installation and repair](docs/suite.md) for setup instructions.
 
 ## Instruments
 

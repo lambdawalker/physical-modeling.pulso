@@ -22,6 +22,8 @@ from workspace import PROJECTS, OWNER, SHARED_BUILD
 CATALOG = json.loads((HERE / "catalog.json").read_text())
 assert CATALOG.keys() == SHARED_BUILD
 LEGACY = {"Foundry", "Madera", "Cuero", "Dueto"}
+PLATFORMS = {"windows": ("Windows", "x64 · EXE"), "macos": ("macOS", "Universal · DMG"),
+             "linux": ("Linux", "Debian / Ubuntu")}
 
 
 def repo(name):
@@ -37,16 +39,48 @@ def links(items):
                    for title, url in items)
 
 
-def gallery():
-    return '<div class="gallery">' + "".join(
-        f'<a href="{page(name)}"><img src="{d["art"]}.png" alt="" width="604" height="376" loading="lazy">'
-        f'<p><strong>{name}</strong><span aria-hidden="true">↗</span></p><small>{esc(d["family"])}</small></a>'
-        for name, d in CATALOG.items()) + '</div>'
+def downloads(name, compact=False):
+    label = "Pulso Suite" if name == "Pulso" else name
+    buttons = []
+    for platform, (title, detail) in PLATFORMS.items():
+        url = f'{page("Pulso")}download/{name}/{platform}/'
+        text = "" if compact else f"<span>{detail}</span>"
+        buttons.append(f'<a href="{url}" aria-label="Download {label} for {title}, {detail}">'
+                       f'{title} ↓{text}</a>')
+    return '<div class="downloads">' + "".join(buttons) + '</div>'
+
+
+def download_pages(out):
+    # One permanent URL per product and OS. Resolve the release only when someone clicks.
+    shutil.copyfile(HERE / "download.js", out / "download.js")
+    template = string.Template((HERE / "download.html").read_text())
+    for name in ["Pulso", *CATALOG]:
+        for platform, (title, _) in PLATFORMS.items():
+            folder = out / "download" / name / platform
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "index.html").write_text(template.substitute(
+                name=name, label="Pulso Suite" if name == "Pulso" else name, platform=platform,
+                title=title, repo=f"{OWNER}/{PROJECTS[name]}", guide=page(name)))
+
+
+def gallery(with_downloads=False):
+    cards = []
+    for name, d in CATALOG.items():
+        extra = downloads(name, compact=True) if with_downloads else ""
+        cards.append(f'<div class="instrument"><a class="guide" href="{page(name)}">'
+                     f'<img src="{d["art"]}.png" alt="" width="604" height="376" loading="lazy">'
+                     f'<p><strong>{name}</strong><span aria-hidden="true">↗</span></p>'
+                     f'<small>{esc(d["family"])}</small></a>{extra}</div>')
+    return '<div class="gallery">' + "".join(cards) + '</div>'
 
 
 def hero(kicker, title, description, image, buttons):
+    install = ""
+    if title == "Pulso" or title in CATALOG:
+        label = "Pulso Suite" if title == "Pulso" else title
+        install = f'<div id="downloads"><small>Download {label}</small>{downloads(title)}</div>'
     return f"""<section class="hero"><div class="intro"><small>{esc(kicker)}</small>
-    <h1>{esc(title)}</h1><p>{esc(description)}</p><div class="buttons">{links(buttons)}</div></div>
+    <h1>{esc(title)}</h1><p>{esc(description)}</p>{install}<div class="buttons">{links(buttons)}</div></div>
     <div class="visual">{image}</div></section>"""
 
 
@@ -95,9 +129,9 @@ def library(name):
         <g id="lobes"></g><circle r="3" fill="white"/></svg></div></section>"""
     return hero("Physical modeling  /  Percussion", "Pulso",
                 "Seven instruments built around the way you play. Strike a bell, catch a shaker or drag a stick across a güiro. Each sound starts with a gesture.",
-                art_image("Cuero"), [("Explore instruments", "#collection"), ("Get the suite", repo(name)+"/releases/latest")]) + """
+                art_image("Cuero"), [("Explore instruments", "#collection"), ("All releases", repo(name)+"/releases")]) + """
         <section id="collection"><small>01 / The collection</small><h2>Find your instrument</h2>
-        <p>Choose a guide to hear the instrument, download MIDI and try its first phrase.</p>""" + gallery() + """</section>
+        <p>Open a guide to hear the instrument, or download its latest installer for your platform.</p>""" + gallery(True) + """</section>
         <section><small>02 / From the head to the room</small><h2>Build a performance</h2>
         <div class="steps"><article><h3>Shape a gesture</h3><p>Open the rectangle above a key. Choose the destination, gesture and variation. On a drum, move the strike point directly on the head.</p></article>
         <article><h3>Place the mics</h3><p>Try Close and Overhead in Model + I/O. Choose Live stage for a second capsule and route the two pickups separately in Multi.</p></article>
@@ -114,7 +148,7 @@ def player(name, root, out):
         if not src.getnframes():
             raise ValueError("Empty audio")
         duration = round(src.getnframes()/src.getframerate())
-    buttons = [("First phrase", "#perform"), ("Get "+name, repo(name)+"/releases/latest")]
+    buttons = [("First phrase", "#perform"), ("All releases", repo(name)+"/releases")]
     extra = links([("Listening guide", "listening.html")]) if name in LEGACY else ""
     lead = hero("Player guide  /  "+d["family"], name, d["intro"], art_image(name), buttons)
     rows = "".join(f'<article><h3>{esc(title)}</h3><p>{esc(body)}</p></article>'
@@ -138,7 +172,8 @@ def player(name, root, out):
     <section><small>04 / Installation</small><h2>Play in your DAW</h2>
     <p class="lead">Use the installer for Windows x64, universal macOS or Debian/Ubuntu amd64. Choose a VST3 folder your host scans, rescan and load {name} on an instrument track. If the host intercepts your typing, play the MIDI notes or click the piano.</p>
     <p>Check the version on the release before installing. The guide follows the source version shown below. Earlier builds may have fewer controls or output pairs.</p>
-    <div class="links">{links([("Instrument releases",repo(name)+"/releases"),("Suite installer",repo("Pulso")+"/releases/latest"),("Builds",repo(name)+"/actions/workflows/release.yml")])}</div></section>"""
+    <p>Keep older plug-ins if a project uses them. Versioned builds appear separately after a rescan. Choose the matching version of {name} or {name} Multi in your DAW. The standalone app updates in place.</p>
+    <div class="links">{links([("Download "+name,"#downloads"),("Suite installer",page("Pulso")+"#downloads"),("Builds",repo(name)+"/actions/workflows/release.yml")])}</div></section>"""
 
 
 class Check(HTMLParser):
@@ -162,6 +197,8 @@ def main():
     name, root = args.name, Path.cwd()
     out = root / "_site"
     out.mkdir(exist_ok=True)
+    if name == "Pulso":
+        download_pages(out)
     for file in ("pulso.css", "pulso.js"):
         shutil.copyfile(HERE / file, out / file)
     for d in ([CATALOG[name]] if name in CATALOG else CATALOG.values() if name != "Common" else []):
