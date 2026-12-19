@@ -15,6 +15,8 @@
 
 `mesh.triangles` contains triples of projected vertices with depth and packed ABGR color. `mesh.articulation(firstVertex)` receives the **first vertex index** of a face. Define a stable mapping from each playable region to its slot and stroke. For example, Cuero uses `100 + slot` for microphone selection. Route that to a mic gesture and keep it out of the note path.
 
+For a [playable surface](../docs/modeling.md#one-cowbell-three-working-areas), retain the hit's coordinates inside the visible triangle. [Foundry's adapter](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/Art.hpp) maps the triangle to a bell, area and local X/Y. It also maps a MIDI point back to the shell for the stick and marker. Test both directions as the camera turns. Check every curved strip, shared edge and exclusion. The next target and the last impact can be different.
+
 After the [canvas conversion](ui.md), reject clicks outside the stage. For the 604 × 376 stage with top-left `(left, top)` and positive size, use this transform to the centered, y-up model coordinates.
 
 ```text

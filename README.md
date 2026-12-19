@@ -1,6 +1,8 @@
 # Pulso
 
-Pulso is a family of physically modeled percussion instruments. A strike or shake excites a vibrating body in real time. Change where you hit, hold the instrument tighter or release it during a ring to shape the sound.
+Pulso is a family of physically modeled percussion instruments. **Start with what the player can change.** Strike the broad face of a cowbell, repeat on the bend, then close your hand to damp the ring. Shake a maraca and let the grains settle. Drag a scraper across a güiro, reverse direction and stop. Each instrument turns those actions into sound in real time.
+
+[How Pulso models a gesture](docs/modeling.md) compares a strike on Foundry, grain impacts in Semilla and the path of the scraper in Surco. It also outlines [two experiments for more expressive motion](docs/modeling.md#shakers-and-scrapers).
 
 [Play the instruments](docs/instruments.md) · [Set up a workspace](docs/workspace.md) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
@@ -25,7 +27,7 @@ See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI m
 | Repository | Responsibility |
 | --- | --- |
 | [Pulso](AGENTS.md) | Global documentation, agent workflows, engineering examples, templates and workspace checks |
-| [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) | C++20 DSP, MIDI and UI building blocks, portable tools and the shared GitHub Actions workflow |
+| [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) | Reusable audio, MIDI and UI code, strike physics, portable tools and the shared build workflow |
 | [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) | Procedural 3D geometry, motion, picking regions and model tests |
 | The seven instrument repositories | Instrument physics, controls, interaction, compatibility, demos, packages and acceptance tests |
 
@@ -47,4 +49,4 @@ Already have the repositories? Run `python3 Pulso/tools/workspace.py status` fro
 
 Start with [AGENTS.md](AGENTS.md). The [topic guides](AGENTS.md#find-the-right-guide) point to actual implementation files. The [task prompts](docs/assignments.md) define deliverables for design, implementation, audit and repair. Use the [instrument brief](templates/instrument-brief.md) and [verification record](templates/verification-record.md) for decisions and evidence.
 
-The [Foundry case study](studies/foundry.md) records a historical build. The [concert triangle study](studies/triangle.md) is a proposed design. The [current product guide](docs/instruments.md) describes the seven existing instruments.
+The [Foundry surface example](docs/modeling.md#one-cowbell-three-working-areas) covers current XY playing. The [Foundry case study](studies/foundry.md) records a historical build. The [concert triangle study](studies/triangle.md) is a proposed design. The [current product guide](docs/instruments.md) describes the seven existing instruments.

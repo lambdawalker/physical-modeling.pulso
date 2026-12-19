@@ -1,6 +1,6 @@
 # Foundry 3.3.0 case study
 
-**Historical snapshot.** For the current five-note mapping, gesture selector and shared code see the [Pulso instruments](../docs/instruments.md#foundry), [Common](../agents/common.md) and [Art](../agents/art.md). The older source links below are pinned so that the measured examples remain reproducible.
+**Historical snapshot.** The [three-area strike model](../docs/modeling.md#one-cowbell-three-working-areas) came later. For the current five-note mapping, gesture selector and shared code see the [Pulso instruments](../docs/instruments.md#foundry), [Common](../agents/common.md) and [Art](../agents/art.md). The older source links below are pinned so that the measured examples remain reproducible.
 
 This study describes [Foundry 3.3.0 at c63c9ad](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/tree/c63c9adbb25f1c42aeeea93fbe77e555f922cba4), a salsa cowbell instrument. It records how choices worked together in one product. Start a different product with the [creation prompt](../prompts/create-instrument.md). Use the [improvement prompt](../prompts/improve-instrument.md) to reproduce a defect.
 

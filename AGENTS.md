@@ -6,7 +6,7 @@ Use this repository for shared documentation, prompts and workspace tools. Work 
 
 1. The documented layout has sibling checkouts, for example `~/music/Pulso/Pulso` for this repository and `~/music/Pulso/Cuero` for the conga VST. Run `python3 tools/workspace.py status` **from this repository** to see the actual local state. [Workspace setup](docs/workspace.md) covers partial checkouts, remotes and pinned dependencies.
 2. From the **parent of this checkout**, set `product=Cuero` or the requested folder before following the product command examples. Inspect `git -C "$product" status --short --branch`, its README and its submodules. Preserve unrelated edits, personal kits and installed binaries.
-3. Identify the player action, expected result, target adapter, relevant version and delivery scope. Capture a baseline before changing an existing instrument. Start a new instrument with one convincing dry stroke and a contrasting gesture.
+3. Identify the player action, expected result, target adapter, relevant version and delivery scope. Capture a baseline before changing an existing instrument. Start a new instrument with one dry gesture and a contrasting performance. Use the [modeling guide](docs/modeling.md) to identify the inputs at contact and the motion or damping that continues afterward.
 4. Follow [the instrument map](docs/instruments.md) for direct links and test entry points. Source links targeting `main` are navigation aids. The target's recorded dependency commits determine the build. Inspect those exact versions for reproduction.
 
 ## Find the right guide

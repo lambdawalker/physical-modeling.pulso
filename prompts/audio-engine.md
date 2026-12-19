@@ -10,6 +10,16 @@ Trace the [Pulso host adapter and outputs](../agents/host.md) and [sound model](
 - For a propagating string or air column, consider a delay line or waveguide with explicit boundary conditions, losses and excitation. Verify tuning across rates and fractional delays. For driven models, test sustained energy, feedback limits and release as carefully as the onset.
 - Separate gesture, force, vibrating system, pickup and space. Make a dry reference render. Keep instrument coupling, microphone bleed and room return distinct so a change to one can be diagnosed.
 
+## Decide when the player can intervene
+
+Use [the working area and motion examples](../docs/modeling.md) to choose an experiment.
+
+- **Discrete impact.** Define playable areas, coordinate directions, excluded surfaces and how adjacent areas meet. Show how a given point and force change the sound. Compare two positions at equal strength and two strengths at one position. If two areas touch, test both descriptions of the same point.
+- **Motion with delayed impacts.** Track which bodies are still moving when the hand changes direction. Test a held gesture, a reversal and a catch. Keep the sequence reproducible across audio block boundaries.
+- **Sustained contact.** Use [Surco](../docs/instruments.md#surco) as a reference. Try a slow pass, a fast pass over the same distance and a lift halfway through. Specify whether the player supplies a path or a speed, how contact is maintained and what happens at zero motion. Treat these as design questions until a playable comparison supports a choice.
+
+Choose the family-specific code after identifying the state the model needs. Check [Common's engine components](../agents/common.md#choose-what-to-share) before adding a new abstraction.
+
 ## A struck-body implementation path
 
 1. **Excitation.** Resolve velocity, effective mass, stick hardness, contact diameter, wear, flex, angle and position into impulse, duration and direction. Normalize a discretized pulse to the intended impulse, including short and fractional lengths. A soft, broad contact suppresses high modes. Resist adding an unrelated gain boost to simulate hardness.

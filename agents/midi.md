@@ -27,8 +27,14 @@ Start computer play on Q and wrap through letter rows. Reserve phrase letters ex
 
 Where the technique fits, consider CC1 for pressure, 20–21 for position and angle, 22–25 for release duration, delay, final pressure and curve, and 26 for articulation. Publish exact bands. Cuero uses `floor(value × 15 / 128)`. Foundry uses seven unequal ranges. Check every boundary and both endpoints.
 
+## Separate aim from live control
+
+In [Foundry's XY map](../docs/modeling.md#one-cowbell-three-working-areas), CC102–104 set the next point on the incoming note channel. The note selects the bell. Grip, angle and tangential velocity use the channel matching the bell number. Aiming the next strike cannot move the previous one. CC121 clears aim on that channel. Test a reset before the next note as well as two channels striking different points at the same time.
+
+For a motion model, specify which inputs update during a gesture and what continues after release. Document the time resolution and interpolation of recorded changes. Assign controllers per product. Semilla uses CC20 for travel and CC21 for hardness. In Surco, CC1 moves the scraper, CC20 pressure and CC22 damping can change during a stroke, and CC21 speed and CC23 length shape the next preset stroke.
+
 ## Keep playback and export consistent
 
 Base a style-specific phrase on a documented playing technique. Label subdivisions, accents, rests, length, target slots and clave direction. Define replacement, release, tempo fallback, host stop, seek, loop and behavior when a target slot is missing. Test direct strokes during playback.
 
-Drive scheduling and export from the same [pattern data](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Patterns.hpp). [Common's encoder](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/midi/file.hpp) uses a single track at 480 ticks per quarter with velocity zero for release. Set `endTick` to preserve trailing rests. Two bars of 4/4 span 3,840 ticks. Encode, write and drag on a non-audio thread. Reimport the MIDI and compare timing, notes, channels, velocities and duration with the scheduled phrase.
+Drive scheduling and export from the same [pattern data](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Patterns.hpp). [Common's encoder](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/midi/file.hpp) uses a single track at 480 ticks per quarter with velocity zero for release. Use `encode` for notes alone or `encodeTrack` for mixed note and controller events when the pinned revision supports it. The writer preserves order at equal ticks. Place the controllers before their note, as in [Foundry's take recorder](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/Performance.hpp). Set `endTick` to preserve trailing rests. Two bars of 4/4 span 3,840 ticks. Encode, write and drag on a non-audio thread. Reimport the MIDI and compare timing, notes, channels, velocities and duration with the scheduled phrase.
