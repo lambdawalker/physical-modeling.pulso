@@ -42,6 +42,11 @@ class ReleaseTests(unittest.TestCase):
             item = suite.resolve(name, settings, [release("1.0.0", name)])
             self.assertEqual(set(item["assets"]), set(suite.OUTPUTS))
             self.assertEqual(item["repo"], f"{suite.OWNER}/{suite.PROJECTS[name]}")
+            self.assertEqual(item["bundleSuffix"], "")
+            for version in (settings["versionedSince"], "10.1.2"):
+                item = suite.resolve(name, settings, [release(version, name)])
+                self.assertEqual(item["bundleSuffix"], "-" + version)
+                self.assertEqual(linux.stems(item), [name + "-" + version, name + "Multi-" + version])
 
     def test_numeric_versions_unreleased_preview_and_drafts(self):
         items = [release("2.0.0", draft=True), release("4.0.0", prerelease=True), release("2.5.0-rc1")]
@@ -234,3 +239,26 @@ class LinuxTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Damaged"):
                 linux.install(archive, [(self.p, self.folder)], self.folder)
             run.assert_not_called()
+
+    def test_versioned_preflight_leaves_legacy_and_other_versions_alone(self):
+        self.p["bundleSuffix"] = "-1.10.0"
+        for name in ["Cuero.vst3", "CueroMulti-1.9.0.vst3"]:
+            (self.folder / name).write_text("keep")
+        linux.preflight(self.p, self.folder)
+        target = self.folder / "CueroMulti-1.10.0.vst3"
+        target.write_text("unrelated")
+        with self.assertRaises(ValueError):
+            linux.preflight(self.p, self.folder)
+        self.assertEqual(target.read_text(), "unrelated")
+
+    def test_previous_version_removal_requires_opt_in(self):
+        self.p["bundleSuffix"] = "-1.10.0"
+        with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+            archive.writestr(self.p["assets"]["linux"]["file"], b"binary")
+            for options, expected in [({}, "true"), ({"remove_previous": True}, "false")]:
+                with patch.object(linux.subprocess, "run") as run, \
+                     patch.object(linux.subprocess, "check_output", return_value=""), \
+                     patch.object(linux, "inspect", return_value=("1.10.0", "Current", self.folder)):
+                    linux.install(archive, [(self.p, self.folder)], self.folder, **options)
+                    selection = run.call_args_list[0].kwargs["input"]
+                    self.assertIn("cuero-congas/keep-previous boolean " + expected, selection)

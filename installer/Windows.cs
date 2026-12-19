@@ -20,6 +20,8 @@ public class Instrument {
     public string name { get; set; }
     public string version { get; set; }
     public string windowsKey { get; set; }
+    public string bundleSuffix { get; set; }
+    public bool CanRemovePrevious { get { return Action == "Update" && !String.IsNullOrEmpty(bundleSuffix); } }
     public Dictionary<string, Asset> assets { get; set; }
     public string Installed, Folder, Action;
     public bool Selected;
@@ -28,7 +30,7 @@ public class Instrument {
     public bool Needed { get { return Action == "Install" || Action == "Repair" || Action == "Update"; } }
 
     IEnumerable<string> Files() {
-        foreach (var id in new[]{name, name + "Multi"})
+        foreach (var id in new[]{name + bundleSuffix, name + "Multi" + bundleSuffix})
             yield return Path.Combine(Folder, id + ".vst3", @"Contents\x86_64-win", id + ".vst3");
         yield return Path.Combine(App, name + ".exe");
         yield return Path.Combine(App, "SDL2.dll");
@@ -55,8 +57,8 @@ public class Instrument {
             Folder.IndexOf('"') >= 0 || Path.GetFullPath(Folder) != Folder)
             throw new IOException("Choose an absolute VST3 folder.");
         if (Installed == null) {
-            foreach (var file in new[]{Path.Combine(Folder, name + ".vst3"),
-                                      Path.Combine(Folder, name + "Multi.vst3"), App})
+            foreach (var file in new[]{Path.Combine(Folder, name + bundleSuffix + ".vst3"),
+                                      Path.Combine(Folder, name + "Multi" + bundleSuffix + ".vst3"), App})
                 if (Directory.Exists(file) || File.Exists(file))
                     throw new IOException("Unregistered item at " + file + ". Move it or select another folder.");
         }
@@ -65,7 +67,7 @@ public class Instrument {
                 using (File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
     }
 
-    public void Install() {
+    public void Install(bool removePrevious) {
         var asset = assets["windows"];
         string temp = Path.Combine(Path.GetTempPath(), "Pulso-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
@@ -78,7 +80,8 @@ public class Instrument {
             using (var hash = SHA256.Create()) {
                 if (BitConverter.ToString(hash.ComputeHash(file)).Replace("-", "").ToLowerInvariant() != asset.sha256)
                     throw new IOException("Damaged installer for " + name);
-                var start = new ProcessStartInfo(exe, "/S /VST3DIR=\"" + Folder + "\"");
+                var cleanup = removePrevious && CanRemovePrevious ? "/REMOVEPREVIOUS " : "";
+                var start = new ProcessStartInfo(exe, "/S " + cleanup + "/VST3DIR=\"" + Folder + "\"");
                 start.UseShellExecute = false;
                 start.WorkingDirectory = temp;
                 using (var child = Process.Start(start)) {
@@ -105,6 +108,7 @@ public class Setup {
     const string Preferences = @"HKEY_CURRENT_USER\Software\Pulso\Suite";
     string folder = Path.Combine(Programs, @"Common\VST3");
     bool repair;
+    bool removePrevious;
     string[] otherExclusions;
 
     public static Stream Resource(string name) {
@@ -116,7 +120,7 @@ public class Setup {
         foreach (var p in selected) p.Check();
         foreach (var p in selected) {
             progress(p.Action + "  ·  " + p.name);
-            p.Install();
+            p.Install(removePrevious);
         }
         Registry.SetValue(Preferences, "Excluded", instruments.Where(p => !p.Selected)
             .Select(p => p.name).Concat(otherExclusions).ToArray(), RegistryValueKind.MultiString);
@@ -169,6 +173,9 @@ public class Setup {
         target.Controls.Add(path);
         target.Controls.Add(browse);
         panel.Controls.Add(target);
+        var cleanup = new CheckBox { AutoSize = true, Checked = removePrevious,
+            Text = "Remove previous VST3s on update (older projects may need them)" };
+        if (instruments.Any(p => p.CanRemovePrevious)) panel.Controls.Add(cleanup);
         var bottom = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
         var status = Caption("Rescan plug-ins after installation.", 315);
         var apply = new Button { Text = "Install and update", Width = 185, Height = 38,
@@ -181,6 +188,7 @@ public class Setup {
                 panel.Enabled = false;
                 form.ControlBox = false;
                 folder = Path.GetFullPath(path.Text);
+                removePrevious = cleanup.Checked;
                 foreach (var p in instruments) p.Inspect(folder, repair);
                 IProgress<string> progress = new Progress<string>(s => status.Text = s);
                 await System.Threading.Tasks.Task.Run(() => Apply(progress.Report));
@@ -209,6 +217,7 @@ public class Setup {
                     case "--yes": break;
                     case "--only": only = args[++i].Split(','); break;
                     case "--repair": setup.repair = true; break;
+                    case "--remove-previous": setup.removePrevious = true; break;
                     case "--vst3-dir": setup.folder = Path.GetFullPath(args[++i]); break;
                     default: throw new ArgumentException("Unknown option " + args[i]);
                 }

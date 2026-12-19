@@ -15,7 +15,11 @@ for disk in "$root"/*.dmg; do
     product=$(basename "$disk" | cut -d- -f1)
     hdiutil attach -readonly -quiet -nobrowse -mountpoint "$mount" "$disk"
     source="$mount/Install $product.app/Contents/Resources/Payload"
-    for bundle in "$product.app" "$product.vst3" "${product}Multi.vst3"; do
+    suffix=$(uv run python -c 'import json, sys
+matches = [p for p in json.load(sys.stdin) if p["name"] == sys.argv[1]]
+assert len(matches) == 1
+print(matches[0].get("bundleSuffix", ""))' "$product" < "$root/pulso-suite.json")
+    for bundle in "$product.app" "$product$suffix.vst3" "${product}Multi$suffix.vst3"; do
         target="$resources/Payload/$bundle"
         ditto "$source/$bundle" "$target"
         lipo "$target/Contents/MacOS/${bundle%.*}" -verify_arch arm64 x86_64

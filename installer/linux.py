@@ -13,6 +13,10 @@ STATE = Path("/var/lib/pulso-suite/excluded.json")
 DEFAULT = Path("/usr/lib/vst3")
 
 
+def stems(product):
+    return [product["name"] + mode + product.get("bundleSuffix", "") for mode in ("", "Multi")]
+
+
 def inspect(p, destination, repair):
     package = p["debian"]
     result = subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status} ${Version}", package],
@@ -34,7 +38,7 @@ def inspect(p, destination, repair):
     name = p["name"]
     base = Path("/usr/lib") / package
     binaries = [base / name, base / "libSDL2-2.0.so.0"]
-    for variant in (name, name + "Multi"):
+    for variant in stems(p):
         bundle = folder / (variant + ".vst3")
         if not bundle.is_symlink() or bundle.readlink() != base / "vst3" / bundle.name:
             repair = True
@@ -49,13 +53,13 @@ def preflight(product, folder):
     if (not folder.is_absolute() or folder.resolve() == Path("/") or
             folder.resolve().is_relative_to(source) or any(c in str(folder) for c in "\r\n")):
         raise ValueError(f"Invalid VST3 destination {folder}")
-    for suffix in [".vst3", "Multi.vst3"]:
-        target = folder / (product["name"] + suffix)
+    for stem in stems(product):
+        target = folder / (stem + ".vst3")
         if os.path.lexists(target) and not (target.is_symlink() and target.readlink() == source / target.name):
             raise ValueError(f"Refusing to replace {target}")
 
 
-def install(archive, selected, temp):
+def install(archive, selected, temp, remove_previous=False):
     packages = []
     selections = []
     for p, folder in selected:
@@ -69,6 +73,9 @@ def install(archive, selected, temp):
         packages.append(file)
         key = p["debian"]
         selections.append(f"{key} {key}/vst3-dir string {folder}\n")
+        if p.get("bundleSuffix"):
+            keep = "false" if remove_previous else "true"
+            selections.append(f"{key} {key}/keep-previous boolean {keep}\n")
     if not packages:
         return
     # Resolve dependencies without changing the system or downloading packages.
@@ -100,6 +107,8 @@ def main(archive):
     parser.add_argument("--vst3-dir", type=Path, help="Absolute folder for new instruments")
     parser.add_argument("--only", help="Comma-separated instruments to include, remembered on future runs")
     parser.add_argument("--repair", action="store_true", help="Reinstall selected matching versions")
+    parser.add_argument("--remove-previous", action="store_true",
+                        help="Remove the previous VST3 pair on selected versioned updates")
     args = parser.parse_args()
     names = {p["name"] for p in products}
     excluded = set(json.loads(STATE.read_text())) if STATE.exists() else set()
@@ -114,6 +123,7 @@ def main(archive):
     if interactive and not args.vst3_dir:
         folder = Path(input(f"New VST3 directory [{folder}] ").strip() or folder)
     selected = []
+    updating = False
     for p in products:
         name = p["name"]
         current, action, path = inspect(p, folder, args.repair)
@@ -131,14 +141,19 @@ def main(archive):
         if enabled and action in ("Install", "Update", "Repair"):
             preflight(p, path)
             selected.append((p, path))
+            if action == "Update" and p.get("bundleSuffix"):
+                updating = True
     if args.dry_run:
         return
     if os.geteuid() != 0:
         parser.error("Run with sudo to install, or use --dry-run to inspect.")
+    if interactive and updating and not args.remove_previous:
+        args.remove_previous = input("Remove previous VST3s for selected updates? "
+                                     "Older projects may need them. [y/N] ").lower() in {"yes", "y"}
     if interactive and input(f"Apply {len(selected)} changes and save selection? [y/N] ").lower() not in {"y", "yes"}:
         return
     with tempfile.TemporaryDirectory() as temp:
-        install(archive, selected, Path(temp))
+        install(archive, selected, Path(temp), updating and args.remove_previous)
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(sorted(excluded)))
     print("Done. Rescan VST3 plug-ins in your DAW.")

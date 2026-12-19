@@ -27,6 +27,8 @@ Choose the offline suite for all seven instruments or download one instrument. T
 
 For checksums and previous editions, see [suite releases](https://github.com/lambdawalker/physical-modeling.pulso/releases). See [installation and repair](docs/suite.md) for setup instructions.
 
+**Keep older projects playable.** Versioned VST3 updates keep the previous stereo and Multi plug-ins by default. Rescan in your DAW to choose a version by name. [Check the first supported releases and cleanup options](docs/suite.md#use-two-versions-in-one-project).
+
 ## Instruments
 
 Use the on-screen piano if a host captures letter keys. These gestures assume the factory layout and the first part selected. Each name opens that instrument's source and player guide.

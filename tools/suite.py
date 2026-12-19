@@ -104,9 +104,12 @@ def resolve(name, settings, items):
         return None
     release = max(candidates, key=lambda r: numbers(r["tag_name"][1:]))
     version = release["tag_name"][1:]
+    first = settings.get("versionedSince")
+    suffix = "-" + version if first and numbers(version) >= numbers(first) else ""
     assets = {os_name: metadata(release, f"{name}-{version}-{suffix}")
               for os_name, suffix in PLATFORMS.items()}
     return {"name": name, **settings, "repo": f"{OWNER}/{PROJECTS[name]}",
+            "bundleSuffix": suffix,
             "version": version, "assets": assets, "checksums": metadata(release, "SHA256SUMS")}
 
 
