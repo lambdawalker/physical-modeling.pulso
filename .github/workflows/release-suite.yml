@@ -5,8 +5,13 @@ on:
   repository_dispatch:
     types: [pulso-instrument-released]
   workflow_dispatch:
+    inputs:
+      expected_fingerprint:
+        description: Optional SHA-256 of the suite inputs verified by release_vsts.py
+        type: string
+        required: false
   pull_request:
-    paths: ['installer/**', 'tools/*suite.py', 'tests/test_suite*.py', '.github/workflows/release-suite.yml']
+    paths: ['installer/**', 'tools/*suite.py', 'tests/test_suite*.py', 'tools/release_vsts.py', 'tests/test_release_vsts.py', '.github/workflows/release-suite.yml']
   push:
     branches: [main]
     paths: ['installer/**', 'tools/*suite.py', '.github/workflows/release-suite.yml']
@@ -15,8 +20,8 @@ permissions:
   contents: read
 concurrency:
   group: pulso-suite-${{ github.event.pull_request.number || github.ref }}
-  # Let a new review commit supersede an older build. Never interrupt a release.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Serialize planning through publication, even when a scheduled check overlaps a CLI run.
+  queue: max
 
 jobs:
   plan:
@@ -37,11 +42,12 @@ jobs:
         id: inventory
         env:
           GH_TOKEN: ${{ github.token }}
+          PULSO_EXPECTED_FINGERPRINT: ${{ inputs.expected_fingerprint }}
         run: uv run tools/suite.py plan
       - run: uv run -m unittest discover -s tests
         if: steps.inventory.outputs.changed == 'true' || github.event_name != 'schedule'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: steps.inventory.outputs.changed == 'true' || github.event_name != 'schedule'
+        if: steps.inventory.outputs.changed == 'true' || github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         with:
           name: suite-manifest
           path: build/pulso-suite.json
@@ -49,7 +55,7 @@ jobs:
 
   package:
     needs: plan
-    if: needs.plan.outputs.changed == 'true' || github.event_name != 'schedule'
+    if: needs.plan.outputs.changed == 'true' || github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:

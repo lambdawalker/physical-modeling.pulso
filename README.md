@@ -55,7 +55,7 @@ Already have the repositories? Run `uv run Pulso/tools/workspace.py status` from
 
 ## Release all VSTs
 
-From this repository, run `uv run tools/release_vsts.py` to preview the seven instruments. Run `uv run tools/release_vsts.py --apply` to publish the missing versions. The script prompts for a GitHub token or uses `GH_TOKEN` or `GITHUB_TOKEN`. It skips existing tag and release pairs. See [token permissions and recovery](docs/dependencies.md#release-all-vsts).
+From this repository, run `uv run tools/release_vsts.py` to preview the seven instruments. Run `uv run tools/release_vsts.py --apply` to publish missing versions, verify all seven releases and build [Pulso Suite](docs/suite.md) when its contents change. The command prints the verified suite release link and reuses the current edition on a repeat run. It prompts for a GitHub token or uses `GH_TOKEN` or `GITHUB_TOKEN`. See [token permissions and recovery](docs/dependencies.md#release-all-vsts).
 
 ## Work with an agent
 

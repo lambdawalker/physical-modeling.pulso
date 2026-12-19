@@ -110,6 +110,25 @@ def resolve(name, settings, items):
             "version": version, "assets": assets, "checksums": metadata(release, "SHA256SUMS")}
 
 
+def fingerprint(manifest):
+    """Identify the installer sources and native payloads, independent of edition and upload order."""
+    products = {p["name"]: [p["version"], p["assets"]] for p in manifest["instruments"]}
+    if len(products) != len(manifest["instruments"]):
+        raise ValueError("Duplicate instrument in suite")
+    return sha(json.dumps([manifest["recipe"], products], sort_keys=True, separators=(",", ":")).encode())
+
+
+def latest_suite(items):
+    history = [r for r in stable(items) if re.fullmatch(SUITE, r["tag_name"])]
+    if not history:
+        return None, {}
+    last = max(history, key=lambda r: numbers(r["tag_name"][6:]))
+    previous = json.loads(download(REPO, last["tag_name"], metadata(last, MANIFEST)))
+    if previous["schema"] != 1 or last["tag_name"] != "suite-" + previous["version"]:
+        raise ValueError("Unexpected previous manifest")
+    return last, previous
+
+
 def plan(products, previous, month, recipe):
     if not products:
         raise ValueError("No published instruments")
@@ -120,13 +139,14 @@ def plan(products, previous, month, recipe):
             raise ValueError("Missing release or downgrade for " + old["name"])
         if item["version"] == old["version"] and item["assets"] != old["assets"]:
             raise ValueError("Published binaries changed in place for " + item["name"])
-    changed = previous.get("instruments") != products or previous.get("recipe") != recipe
+    manifest = {"schema": 1, "recipe": recipe, "version": "", "instruments": products}
+    if previous and fingerprint(previous) == fingerprint(manifest):
+        return previous, False
     version = previous.get("version", "")
-    if changed:
-        prefix, _, serial = version.rpartition(".")
-        month = max(month, prefix)
-        version = f"{month}.{int(serial) + 1 if prefix == month else 1}"
-    return {"schema": 1, "recipe": recipe, "version": version, "instruments": products}, changed
+    prefix, _, serial = version.rpartition(".")
+    month = max(month, prefix)
+    version = f"{month}.{int(serial) + 1 if prefix == month else 1}"
+    return {**manifest, "version": version}, True
 
 
 def discover():
@@ -135,7 +155,7 @@ def discover():
         raise ValueError("Synchronize installer/catalog.json and tools/workspace.py")
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {name: pool.submit(releases, f"{OWNER}/{PROJECTS[name]}") for name in catalog}
-        history = [r for r in stable(releases(REPO)) if re.fullmatch(SUITE, r["tag_name"])]
+        _, previous = latest_suite(releases(REPO))
         products = []
         for name, settings in catalog.items():
             product = resolve(name, settings, futures[name].result())
@@ -144,12 +164,6 @@ def discover():
                 print(name, product["version"])
             else:
                 print(name, "waiting for first stable release")
-    previous = {}
-    if history:
-        last = max(history, key=lambda r: numbers(r["tag_name"][6:]))
-        previous = json.loads(download(REPO, last["tag_name"], metadata(last, MANIFEST)))
-        if previous["schema"] != 1 or last["tag_name"] != "suite-" + previous["version"]:
-            raise ValueError("Unexpected previous manifest")
     recipe = subprocess.check_output(["git", "rev-parse", "HEAD:installer"], cwd=HUB, text=True).strip()
     return plan(products, previous, datetime.now(timezone.utc).strftime("%Y.%m"), recipe)
 
@@ -221,10 +235,33 @@ def publish(manifest):
     def gh(*args):
         subprocess.run(["gh", "release", *args, "--repo", REPO], check=True)
 
-    def find():
-        return next((r for r in releases(REPO) if r["tag_name"] == tag), None)
+    def find(items):
+        return next((r for r in items if r["tag_name"] == tag), None)
 
-    release = find()
+    def refresh(*, uploaded=False, published=False):
+        # GitHub can briefly return the release list from before a successful write.
+        for delay in (0, 1, 2, 4, 8, 16):
+            if delay:
+                time.sleep(delay)
+            item = find(releases(REPO))
+            if item and not item["prerelease"] and (not published or not item["draft"]) and (
+                    not uploaded or not pending(item, files)):
+                return item
+        raise RuntimeError(f"Cannot confirm {tag} on GitHub. Retry the publish job with the same artifacts.")
+
+    items = releases(REPO)
+    release = find(items)
+    if not release or release["draft"]:
+        # A retry of an old publish job may have missed a later successful run.
+        last, previous = latest_suite(items)
+        if last:
+            expected, changed = plan(manifest["instruments"], previous, version.rsplit(".", 1)[0],
+                                     manifest["recipe"])
+            if not changed:
+                print("Suite already published", last["html_url"])
+                return
+            if expected["version"] != version:
+                raise ValueError("Stale suite plan. Run the workflow again.")
     if release is None:
         notes = [f"- {p['name']} {p['version']}" for p in manifest["instruments"]]
         gh("create", tag, "--draft", "--target", os.environ["GITHUB_SHA"],
@@ -232,16 +269,16 @@ def publish(manifest):
            "Offline installers for Windows x64, universal macOS and Debian/Ubuntu amd64. "
            "Windows is unsigned. macOS is ad hoc signed and unnotarized.\n\n"
            + "\n".join(notes) + f"\n\n[Installation guide](https://github.com/{REPO}/blob/{tag}/docs/suite.md)")
-        release = find()
-    if not release or release["prerelease"]:
+        release = refresh()
+    if release["prerelease"]:
         raise ValueError("Unexpected suite release state")
     missing = pending(release, files)
     if missing:
         gh("upload", tag, *missing)
-    if pending(find(), files):
-        raise ValueError("Incomplete upload")
+        release = refresh(uploaded=True)
     if release["draft"]:
         gh("edit", tag, "--draft=false")
+        refresh(uploaded=True, published=True)
 
 
 def main():
@@ -250,6 +287,9 @@ def main():
     command = parser.parse_args().command
     if command == "plan":
         manifest, changed = discover()
+        expected = os.environ.get("PULSO_EXPECTED_FINGERPRINT")
+        if expected and fingerprint(manifest) != expected:
+            raise ValueError("Suite inputs changed since dispatch. Run the release command again.")
         BUILD.mkdir(exist_ok=True)
         (BUILD / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
         print("Suite", manifest["version"], "changed" if changed else "unchanged")

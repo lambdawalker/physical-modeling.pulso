@@ -81,6 +81,39 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 suite.plan(batch, old, "2026.12", "a")
 
+    def test_identity_ignores_edition_order_and_checksum_file_reformatting(self):
+        products = [product("1.0.0"), product("1.1.0", "Foundry")]
+        first, _ = suite.plan(products, {}, "2026.12", "installer")
+        reordered = copy.deepcopy(products[::-1])
+        reordered[0]["checksums"]["sha256"] = "c" * 64
+        self.assertEqual(suite.plan(reordered, first, "2027.01", "installer"), (first, False))
+        self.assertEqual(suite.fingerprint(first), suite.fingerprint(dict(first, version="2027.01.1")))
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            suite.fingerprint(dict(first, instruments=products * 2))
+
+    def test_mismatched_dispatch_inputs_stop_before_build(self):
+        manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "installer")
+        with patch.object(suite, "discover", return_value=(manifest, True)), \
+                patch.dict(os.environ, PULSO_EXPECTED_FINGERPRINT="0" * 64), \
+                patch.object(sys, "argv", ["suite.py", "plan"]):
+            with self.assertRaisesRegex(ValueError, "inputs changed"):
+                suite.main()
+
+    def test_publish_rechecks_for_duplicate_or_stale_edition(self):
+        manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
+        last = {"tag_name": "suite-2026.12.2", "draft": False, "prerelease": False,
+                "html_url": "published", "assets": [asset(suite.MANIFEST)]}
+        with tempfile.TemporaryDirectory() as temp, patch.object(suite, "DIST", Path(temp)), \
+                patch.object(suite, "releases", return_value=[last]), \
+                patch.object(suite, "download") as get, patch.object(subprocess, "run") as gh:
+            for name in [suite.MANIFEST, *(suite.filename(manifest, p) for p in suite.OUTPUTS)]:
+                (suite.DIST / name).write_bytes(b"binary")
+            get.return_value = json.dumps(dict(manifest, version="2026.12.2"))
+            suite.publish(manifest)
+            with self.assertRaisesRegex(ValueError, "Stale"):
+                suite.publish(dict(manifest, recipe="new"))
+            gh.assert_not_called()
+
     def test_transient_download_retries_and_permanent_failure(self):
         with patch.object(suite.time, "sleep") as pause, patch.object(suite, "urlopen") as read:
             read.side_effect = [suite.URLError(TimeoutError()), io.BytesIO(b"recovered")]
@@ -118,12 +151,14 @@ class ReleaseTests(unittest.TestCase):
         manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
         history = []
         calls = []
+        stale = []
 
         def gh(args, check):
             self.assertTrue(check)
             self.assertEqual(args[:2], ["gh", "release"])
             action = args[2]
             calls.append(action)
+            stale.append(copy.deepcopy(history))
             if action == "create":
                 self.assertIn("--draft", args)
                 history.append({"tag_name": args[3], "draft": True, "prerelease": False, "assets": []})
@@ -146,7 +181,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(calls)
             for platform in suite.OUTPUTS:
                 (suite.DIST / suite.filename(manifest, platform)).write_bytes(b"binary")
-            suite.publish(manifest)
+            # Simulate stale release listings just after creation, upload and publication.
+            suite.releases.side_effect = lambda repo: stale.pop() if stale else history
+            with patch.object(suite.time, "sleep") as sleep:
+                suite.publish(manifest)
+                self.assertEqual(sleep.call_count, 3)
+            suite.releases.side_effect = None
             suite.publish(manifest)
             self.assertEqual(calls, ["create", "upload", "edit"])
             history[0]["assets"].pop()
