@@ -15,14 +15,14 @@ git -C "$product" status --short --branch
 git -C "$product" submodule status --recursive
 ```
 
-Initialize missing [dependencies](common.md) before building. Use GNU Make, C++20 and Python 3.10 or later. Check [Linux prerequisites](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/README.md#build-and-verify) and the [runner setup](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Keep machine-specific paths out of committed files.
+Initialize missing [dependencies](common.md) before building. Use GNU Make, C++20 and `uv`. Check [Linux prerequisites](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/README.md#build-and-verify) and the [runner setup](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Keep machine-specific paths out of committed files.
 
 ## Test the right library
 
 ```bash
 make -C "$product/Source/vendor/pulso/common" test
 make -C "$product/Source/vendor/pulso/art" test check
-python3 Common/tools/audit.py "$product"
+uv run Common/tools/audit.py "$product"
 ```
 
 For shared development use `make -C Common test audit` and `make -C Art test check` at the workspace root. Audit assumes the current two-variant DPF convention. Review findings for other layouts. Optional `make -C Common compare` compiles trusted comparison fixtures using instrument history. A skipped fixture gives no coverage of a new engine.
@@ -33,8 +33,8 @@ For shared development use `make -C Common test audit` and `make -C Art test che
 make -C "$product/Source" -j2 vst3
 make -C "$product/Source" -j2 MULTI=1 vst3
 checker="$product/Source/vendor/pulso/common/tools/check_vst3.py"
-python3 "$checker" "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
-python3 "$checker" --load "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
+uv run "$checker" "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
+uv run "$checker" --load "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
 ```
 
 Use `--load` only for trusted native modules. Inspect factory classes and confirm the editor opens in a host. A structurally valid bundle can still have a missing editor or a silent processor.
@@ -53,7 +53,7 @@ export DEPS="$(mktemp -d "$HOME/.cache/pulso-build.XXXXXXXX")"
 
 The portable build writes the app under `Source/standalone/out/` and generates `font.inc`. Chispa, Semilla and Surco include their engines directly and use `--fonts-only`. The other four also generate `voice.inc`. Build the portable app before running [Chispa’s resize and picking checks](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/portable.cpp). [Semilla’s checks](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/tests/portable.cpp) also cover releasing a held roll, dragging the piano and closing the picker. With `DEPS` unset, these products build the system SDL/Cairo standalone.
 
-[Surco’s host test](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/tests/host.py) checks the mod wheel, timing, note-off and profile recall. [Semilla’s host test](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/tests/host.py) checks note-off and profile recall. [Chispa’s host test](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/host.py) accepts the stereo VST3 path. Use [Cuero's host test](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tests/host.py) or [Dueto's](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/host.py) with Pedalboard, mido and NumPy, for example `python3 Cuero/Source/tests/host.py Cuero/bin/Cuero.vst3`. For [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/tools/verify-vst3.py) build its comparison renderer first. [Foundry's test](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/test.py) runs inside `Source/` and writes a demo.
+[Surco’s host test](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/tests/host.py) checks the mod wheel, timing, note-off and profile recall. [Semilla’s host test](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/tests/host.py) checks note-off and profile recall. [Chispa’s host test](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/tests/host.py) accepts the stereo VST3 path. Use [Cuero's host test](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tests/host.py) or [Dueto's](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/host.py) with Pedalboard, mido and NumPy, for example `uv run --with pedalboard,mido,numpy Cuero/Source/tests/host.py Cuero/bin/Cuero.vst3`. For [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/tools/verify-vst3.py) build its comparison renderer first. [Foundry's test](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/test.py) runs inside `Source/` and writes a demo.
 
 ## Collect evidence
 

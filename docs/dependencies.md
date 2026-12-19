@@ -12,8 +12,8 @@ If the submodules are already at the desired revisions, record their staged comm
 
 ```sh
 git -C Cuero add Source/vendor/pulso/common Source/vendor/pulso/art
-python3 Pulso/tools/dependencies.py pin Cuero
-python3 Pulso/tools/dependencies.py check Cuero
+uv run Pulso/tools/dependencies.py pin Cuero
+uv run Pulso/tools/dependencies.py check Cuero
 git -C Cuero add dependencies.json .github/workflows/release.yml
 ```
 
@@ -24,8 +24,8 @@ common=$(git -C Common rev-parse HEAD)
 art=$(git -C Art rev-parse HEAD)
 git -C Cuero/Source/vendor/pulso/common fetch --no-tags "$PWD/Common" "$common"
 git -C Cuero/Source/vendor/pulso/art fetch --no-tags "$PWD/Art" "$art"
-python3 Pulso/tools/dependencies.py pin Cuero --common "$common" --art "$art"
-python3 Pulso/tools/dependencies.py check Cuero --common "$common" --art "$art"
+uv run Pulso/tools/dependencies.py pin Cuero --common "$common" --art "$art"
+uv run Pulso/tools/dependencies.py check Cuero --common "$common" --art "$art"
 git -C Cuero add dependencies.json .github/workflows/release.yml
 git -C Cuero submodule update --init -- Source/vendor/pulso/common Source/vendor/pulso/art
 ```
@@ -69,17 +69,17 @@ Use the sibling layout in the workspace guide. Stage the two submodule revisions
 
 ```bash
 git -C Cuero add Source/vendor/pulso/common Source/vendor/pulso/art
-python3 Pulso/tools/dependencies.py sync Cuero
+uv run Pulso/tools/dependencies.py sync Cuero
 git -C Cuero add dependencies.json .github/workflows/release.yml
-python3 Pulso/tools/dependencies.py check Cuero
-python3 Pulso/tools/dependencies.py check Cuero --release
+uv run Pulso/tools/dependencies.py check Cuero
+uv run Pulso/tools/dependencies.py check Cuero --release
 ```
 
 Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check accepts a null version and warns about a reserved label until it is published. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
 
 ## Release all VSTs
 
-Run [release_vsts.py](../tools/release_vsts.py) from the Pulso checkout with Python 3.10 or later. The script reads each instrument's remote `main` and uses its own `VERSION`. For example, a file containing `2.10.3` produces the tag `v2.10.3`. Pulso, Common and Art are excluded. No sibling checkouts or version edits are needed.
+Run [release_vsts.py](../tools/release_vsts.py) from the Pulso checkout with [uv](https://docs.astral.sh/uv/getting-started/installation/). uv selects Python 3.10 or later for the script. The script reads each instrument's remote `main` and uses its own `VERSION`. For example, a file containing `2.10.3` produces the tag `v2.10.3`. Pulso, Common and Art are excluded. No sibling checkouts or version edits are needed.
 
 Use a GitHub personal access token scoped to the seven instrument repositories with **Contents** and **Actions** set to **Read and write**. The token needs read access to the public Common and Art tags. Enable Actions in the instrument repositories. Use a personal token or GitHub App token that can trigger tag pushes. GitHub's automatic workflow token suppresses those runs.
 
@@ -87,10 +87,10 @@ The terminal prompt hides your input. For automation set `GH_TOKEN` or `GITHUB_T
 
 ```bash
 # Preview only
-python3 tools/release_vsts.py
+uv run tools/release_vsts.py
 
 # Tag and publish the missing versions
-python3 tools/release_vsts.py --apply
+uv run tools/release_vsts.py --apply
 ```
 
 | State for the current version | What happens with `--apply` |
@@ -109,7 +109,7 @@ Builds run in parallel. Each instrument gets a 90-minute build wait by default. 
 The [scheduled workflow](../.github/workflows/dependencies.yml) scans public main branches hourly and writes a linked compatibility table to its job summary. It also runs on demand. Pull requests and manual previews are read-only. For a local preview run this command from Pulso.
 
 ```bash
-python3 tools/dependency_updates.py
+uv run tools/dependency_updates.py
 ```
 
 For automatic PRs set the Pulso Actions secret `PULSO_DEPENDENCY_TOKEN` to a fine-grained GitHub token scoped to the seven instrument repositories. It needs read and write access to Contents, Pull requests and Workflows because Common upgrades also edit the workflow pin. The normal repository token has no write access to sibling repositories. With the secret absent the scheduled job still produces the matrix.
