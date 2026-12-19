@@ -205,10 +205,110 @@ class Publisher(unittest.TestCase):
             return "done"
 
         with patch.dict(os.environ, {"GH_TOKEN": "", "GITHUB_TOKEN": "supersecret"}), \
-             patch.object(r, "process", side_effect=worker), contextlib.redirect_stderr(io.StringIO()) as err:
+             patch.object(r, "process", side_effect=worker), patch.object(r, "release_suite") as suite, \
+             contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(r.main(["--apply"]), 1)
+            suite.assert_not_called()
         self.assertEqual(seen, {"Foundry", "Madera", "Dueto", "Cuero", "Chispa", "Surco", "Semilla"})
         self.assertNotIn("supersecret", err.getvalue())
+
+
+class SuiteBatch(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(patch.stopall)
+        self.suite = r.suite
+        self.hub = self.suite.REPO
+        self.history = {self.hub: []}
+        self.payloads = {}
+        self.dispatches = []
+        self.products = []
+        self.run = {"event": "workflow_dispatch", "head_branch": "main", "status": "completed",
+                    "conclusion": "success"}
+        for name in sorted(r.SHARED_BUILD):
+            repo = f"{r.OWNER}/{r.PROJECTS[name]}"
+            self.release(repo, TAG, {file: b"binary" for file in r.packages(name, TAG)})
+            self.products.append(self.suite.resolve(name, {}, self.history[repo]))
+        self.manifest, _ = self.suite.plan(self.products, {}, "2026.12", HEAD)
+        patch.object(r, "api", self.api).start()
+        patch.object(r, "file_at", return_value=TAG[1:]).start()
+        patch.object(self.suite, "releases", side_effect=self.history.__getitem__).start()
+        patch.object(self.suite, "download", side_effect=lambda repo, tag, a:
+                     self.payloads[repo, tag, a["file"]]).start()
+        patch.object(r.time, "sleep").start()
+        patch.dict(os.environ, GH_TOKEN="test").start()
+        self.out = patch("sys.stdout", new_callable=io.StringIO).start()
+
+    def release(self, repo, tag, files):
+        files["SHA256SUMS"] = "".join(f"{hashlib.sha256(content).hexdigest()}  {file}\n"
+                                    for file, content in files.items()).encode()
+        assets = []
+        for file, data in files.items():
+            self.payloads[repo, tag, file] = data
+            assets.append({"name": file, "size": len(data), "state": "uploaded",
+                           "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
+        self.history[repo] = [{"tag_name": tag, "assets": assets, "draft": False, "prerelease": False,
+                               "html_url": "download/" + tag}]
+
+    def publish_suite(self):
+        files = {self.suite.filename(self.manifest, p): b"installer" for p in self.suite.OUTPUTS}
+        files[self.suite.MANIFEST] = json.dumps(self.manifest).encode()
+        self.release(self.hub, "suite-" + self.manifest["version"], files)
+
+    def api(self, name, path, *, body=None):
+        self.assertEqual(name, "Pulso")
+        if path == "git/trees/main":
+            return {"truncated": False, "tree": [{"type": "tree", "path": "installer", "sha": HEAD}]}
+        if path == r.SUITE_WORKFLOW + "/dispatches":
+            self.dispatches.append(body)
+            return {"workflow_run_id": 82, "html_url": "run-url"}
+        self.assertEqual(path, "actions/runs/82")
+        if self.run["conclusion"] == "success":
+            self.publish_suite()
+        return self.run
+
+    def test_preview_then_dispatch_once_then_reuse_verified_release(self):
+        with patch.object(r, "process", return_value="SKIP existing") as worker:
+            self.assertEqual(r.main([]), 0)
+            self.assertFalse(self.dispatches)
+            self.assertEqual(r.main(["--apply"]), 0)
+            self.assertEqual(r.main(["--apply"]), 0)
+            self.assertEqual(worker.call_count, 3 * len(r.SHARED_BUILD))
+        self.assertEqual(self.dispatches, [{"ref": "main", "inputs": {
+            "expected_fingerprint": self.suite.fingerprint(self.manifest)}}])
+        self.assertIn("READY download/suite-2026.12.1", self.out.getvalue())
+        self.assertIn("SKIP unchanged download/suite-2026.12.1", self.out.getvalue())
+
+    def test_draft_prerelease_stale_or_damaged_instrument_blocks_suite(self):
+        repo = self.products[0]["repo"]
+        item = self.history[repo][0]
+        for flag in ("draft", "prerelease"):
+            with patch.dict(item, {flag: True}), self.assertRaisesRegex(ValueError, "latest stable"):
+                r.release_suite(60)
+        with patch.object(r, "file_at", return_value="9.0.0"), self.assertRaisesRegex(ValueError, "latest stable"):
+            r.release_suite(60)
+        with patch.dict(item["assets"][0], size=0), self.assertRaisesRegex(ValueError, "incomplete"):
+            r.release_suite(60)
+        self.payloads[repo, TAG, "SHA256SUMS"] = b"incorrect"
+        with self.assertRaisesRegex(ValueError, "checksums"):
+            r.release_suite(60)
+        self.assertFalse(self.dispatches)
+
+    def test_missing_installer_blocks_success_even_for_unchanged_inputs(self):
+        self.publish_suite()
+        self.history[self.hub][0]["assets"].pop(0)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            r.release_suite(60)
+        self.assertFalse(self.dispatches)
+
+    def test_workflow_failures_and_other_content_never_report_ready(self):
+        self.run["conclusion"] = "failure"
+        with self.assertRaisesRegex(RuntimeError, "failure at run-url"):
+            r.release_suite(60)
+        self.run["conclusion"] = "success"
+        self.manifest["recipe"] = OLD
+        with self.assertRaisesRegex(RuntimeError, "No matching"):
+            r.release_suite(60)
+        self.assertNotIn("READY", self.out.getvalue())
 
 
 class Transport(unittest.TestCase):

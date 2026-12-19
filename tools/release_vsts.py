@@ -3,10 +3,11 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Preview or publish the current version of every Pulso instrument on GitHub."""
+"""Preview or publish the seven Pulso instruments and their offline suite on GitHub."""
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 import getpass
 import hashlib
 import http.client
@@ -20,9 +21,13 @@ import tempfile
 import time
 
 import dependencies as deps
+import suite
 from workspace import OWNER, PROJECTS, SHARED_BUILD
 
 WORKFLOW = "actions/workflows/release.yml"
+SUITE_WORKFLOW = "actions/workflows/release-suite.yml"
+ERRORS = (OSError, http.client.HTTPException, subprocess.SubprocessError,
+          RuntimeError, KeyError, TypeError, ValueError)
 SUFFIXES = ("Linux-VST3.zip", "Linux-amd64.deb", "Linux-x64.tar.gz",
             "Windows-x64-Setup.exe", "Windows-x64.zip",
             "macOS-universal.dmg", "macOS-universal.zip")
@@ -214,11 +219,79 @@ def process(product, apply, timeout):
     return await_release(product, tag, target or sha, target is None, timeout)
 
 
+def verify_checksums(repo, release, files):
+    """Check the digest of SHA256SUMS, then match each entry to GitHub's uploaded bytes."""
+    sums = suite.download(repo, release["tag_name"], suite.metadata(release, "SHA256SUMS"))
+    expected = [suite.metadata(release, name)["sha256"] + "  " + name for name in files]
+    if sorted(sums.decode("ascii").splitlines()) != sorted(expected):
+        raise ValueError(f"{repo} {release['tag_name']} package checksums do not match")
+
+
+def verified_product(name):
+    # Re-read remote main to include skipped releases and catch a version change during a build.
+    version = file_at(name, "main", "VERSION").strip()
+    deps.number(version)
+    repo = f"{OWNER}/{PROJECTS[name]}"
+    items = suite.releases(repo)
+    product = suite.resolve(name, {}, items)
+    if not product or product["version"] != version:
+        raise ValueError(f"{name} v{version} must be the latest stable release before building the suite")
+    tag = "v" + version
+    release = next(r for r in suite.stable(items) if r["tag_name"] == tag)
+    verify_checksums(repo, release, packages(name, tag))
+    return product
+
+
+def suite_url(release, manifest):
+    files = [suite.MANIFEST, *(suite.filename(manifest, p) for p in suite.OUTPUTS)]
+    verify_checksums(suite.REPO, release, files)
+    return release["html_url"]
+
+
+def release_suite(timeout):
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        products = list(pool.map(verified_product, sorted(SHARED_BUILD)))
+    # The runner checks out Pulso main. A local checkout may be older or have uncommitted edits.
+    tree = api("Pulso", "git/trees/main")
+    installer = [e["sha"] for e in tree["tree"] if e["path"] == "installer" and e["type"] == "tree"]
+    if tree["truncated"] or len(installer) != 1:
+        raise ValueError("Cannot resolve the installer directory on Pulso main")
+    last, previous = suite.latest_suite(suite.releases(suite.REPO))
+    manifest, changed = suite.plan(products, previous, datetime.now(timezone.utc).strftime("%Y.%m"),
+                                   deps.commit_id(installer[0]))
+    if not changed:
+        return "SKIP unchanged " + suite_url(last, previous)
+
+    expected = suite.fingerprint(manifest)
+    response = api("Pulso", SUITE_WORKFLOW + "/dispatches",
+                   body={"ref": "main", "inputs": {"expected_fingerprint": expected}})
+    run_id, url = response["workflow_run_id"], response["html_url"]
+    print(f"Pulso Suite waiting for {url}", flush=True)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        run = api("Pulso", f"actions/runs/{run_id}")
+        if run["head_branch"] != "main" or run["event"] != "workflow_dispatch":
+            raise ValueError(f"Unexpected suite workflow target at {url}")
+        if run["status"] == "completed":
+            if run["conclusion"] != "success":
+                raise RuntimeError(f"Suite {run['conclusion']} at {url}")
+            # A scheduled run may have published these inputs while our run was queued.
+            for delay in (0, 2, 4, 8, 16):
+                if delay:
+                    time.sleep(delay)
+                release, published = suite.latest_suite(suite.releases(suite.REPO))
+                if release and suite.fingerprint(published) == expected:
+                    return "READY " + suite_url(release, published)
+            raise RuntimeError(f"No matching published suite after {url}. Run again to resume.")
+        time.sleep(20)
+    raise TimeoutError(f"Timed out waiting for {url}. Run again to resume.")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="create tags and publish releases")
+    parser.add_argument("--apply", action="store_true", help="publish missing VSTs and the suite if changed")
     parser.add_argument("--timeout", type=int, default=90, metavar="MINUTES",
-                        help="maximum build wait per instrument (default 90)")
+                        help="maximum wait per instrument and for the suite (default 90)")
     args = parser.parse_args(argv)
     if args.timeout < 1:
         parser.error("--timeout must be positive")
@@ -238,11 +311,21 @@ def main(argv=None):
             name = jobs[job]
             try:
                 print(f"{name:<10} {job.result()}", flush=True)
-            except (OSError, http.client.HTTPException, subprocess.SubprocessError,
-                    RuntimeError, KeyError, TypeError, ValueError) as exc:
+            except ERRORS as exc:
                 failed += 1
                 print(f"{name:<10} ERROR {str(exc).replace(token.strip(), '***')}", file=sys.stderr)
-    return int(failed != 0)
+    if failed:
+        print("Pulso Suite skipped because an instrument failed.", file=sys.stderr)
+        return 1
+    if not args.apply:
+        print("Pulso Suite will verify all seven releases and publish only if the installer or packages changed.")
+        return 0
+    try:
+        print("Pulso Suite " + release_suite(args.timeout * 60), flush=True)
+    except ERRORS as exc:
+        print(f"Pulso Suite ERROR {str(exc).replace(token.strip(), '***')}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

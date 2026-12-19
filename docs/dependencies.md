@@ -79,9 +79,9 @@ Sync reads the staged gitlinks, writes the manifest and aligns the reusable Comm
 
 ## Release all VSTs
 
-Run [release_vsts.py](../tools/release_vsts.py) from the Pulso checkout with [uv](https://docs.astral.sh/uv/getting-started/installation/). uv selects Python 3.10 or later for the script. The script reads each instrument's remote `main` and uses its own `VERSION`. For example, a file containing `2.10.3` produces the tag `v2.10.3`. Pulso, Common and Art are excluded. No sibling checkouts or version edits are needed.
+Run [release_vsts.py](../tools/release_vsts.py) from the Pulso checkout with [uv](https://docs.astral.sh/uv/getting-started/installation/). uv selects Python 3.10 or later for the script. The script reads each instrument's remote `main` and uses its own `VERSION`. For example, a file containing `2.10.3` produces the tag `v2.10.3`. The script leaves Common, Art and Pulso's own `VERSION` tags alone. The [suite workflow](suite.md#how-a-suite-is-released) assigns its own edition. No sibling checkouts or version edits are needed.
 
-Use a GitHub personal access token scoped to the seven instrument repositories with **Contents** and **Actions** set to **Read and write**. The token needs read access to the public Common and Art tags. Enable Actions in the instrument repositories. Use a personal token or GitHub App token that can trigger tag pushes. GitHub's automatic workflow token suppresses those runs.
+Use a GitHub personal access token with **Contents** and **Actions** set to **Read and write** on the seven instrument repositories. Include the Pulso repository in the token's scope. The suite step needs **Contents** read and **Actions** read and write there. The token also needs read access to the public Common and Art tags. Enable Actions in Pulso and the instrument repositories. Use a personal token or GitHub App token that can trigger tag pushes. GitHub's automatic workflow token suppresses those runs.
 
 The terminal prompt hides your input. For automation set `GH_TOKEN` or `GITHUB_TOKEN` in the environment from your secret store. The script prefers `GH_TOKEN`. Keep the token out of command arguments and files.
 
@@ -89,7 +89,7 @@ The terminal prompt hides your input. For automation set `GH_TOKEN` or `GITHUB_T
 # Preview only
 uv run tools/release_vsts.py
 
-# Tag and publish the missing versions
+# Publish missing versions and wait for the verified suite release
 uv run tools/release_vsts.py --apply
 ```
 
@@ -102,7 +102,11 @@ uv run tools/release_vsts.py --apply
 
 Recovery uses the [GitHub CLI](https://cli.github.com/) (`gh` on PATH) to download packages from the successful rebuild and create a release with generated notes, seven packages and `SHA256SUMS`. Install it before running the batch so recovery is available. The script never moves a tag. If main advanced after tagging, the tagged commit must still belong to main's history and carry the same version.
 
-Builds run in parallel. Each instrument gets a 90-minute build wait by default. Use `--timeout 120` for a two-hour wait. A timeout leaves remote builds running. An error exits the script with a nonzero status once the other instruments finish. Fix the reported problem and run the same command again to resume.
+Builds run in parallel. Once they finish, the command verifies that each remote `VERSION` is the latest stable release. It checks all seven package digests per instrument against the published `SHA256SUMS`, including instruments it skipped. An error, draft, prerelease or incomplete package set blocks the suite step.
+
+The script compares the native installers and Pulso's remote `installer/` tree with the last published suite. `SKIP unchanged` links to the existing release. When inputs change, it requests one workflow on `main`, prints the run URL and waits for the result. `READY` links to the release after the command checks the published manifest, three installers and checksums.
+
+The default wait is 90 minutes per instrument and another 90 minutes for the suite. Use `--timeout 120` for a two-hour limit on each. A timeout leaves remote builds running. An error exits the script with a nonzero status once the other instruments finish. Fix the reported problem and run the same command again to resume. If a suite draft already contains some installers, retry the failed publication job with its original artifacts.
 
 ## Propose updates
 
