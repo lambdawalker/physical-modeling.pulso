@@ -4,7 +4,7 @@ Pulso is a family of physically modeled percussion instruments. **Start with wha
 
 [How Pulso models a gesture](docs/modeling.md) compares a strike on Foundry, grain impacts in Semilla and the path of the scraper in Surco. It also outlines [two experiments for more expressive motion](docs/modeling.md#shakers-and-scrapers).
 
-[Play the instruments](docs/instruments.md) · [Set up a workspace](docs/workspace.md) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
+[Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Set up a workspace](docs/workspace.md) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
 ## Instruments
 
