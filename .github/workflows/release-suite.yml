@@ -6,10 +6,10 @@ on:
     types: [pulso-instrument-released]
   workflow_dispatch:
   pull_request:
-    paths: ['installer/**', 'tools/*suite.py', 'tests/test_suite*.py', '.github/workflows/release-suite.yml']
+    paths: ['installer/**', 'tools/*suite.py', 'tools/dependenc*.py', 'tests/test_suite*.py', '.github/workflows/release-suite.yml']
   push:
     branches: [main]
-    paths: ['installer/**', 'tools/*suite.py', '.github/workflows/release-suite.yml']
+    paths: ['installer/**', 'tools/*suite.py', 'tools/dependenc*.py', '.github/workflows/release-suite.yml']
 
 permissions:
   contents: read

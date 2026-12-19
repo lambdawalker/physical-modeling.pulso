@@ -32,7 +32,28 @@ def product(version, name="Cuero"):
     return suite.resolve(name, {}, [release(version, name)])
 
 
+def record(version="1.0.0"):
+    return {"version": version, "commit": "a" * 40,
+            "common": {"version": "1.1.0", "commit": "b" * 40},
+            "art": {"version": None, "commit": "c" * 40}}
+
+
 class ReleaseTests(unittest.TestCase):
+    def test_matrix_reads_exact_release_and_rejects_retargeting(self):
+        item = product("1.0.0")
+        with patch.object(suite, "library_tags", return_value={}), \
+                patch.object(suite, "checkout") as checkout, \
+                patch.object(suite, "inspect", return_value=record()) as inspect:
+            rows = suite.snapshot([item], {})
+            self.assertEqual(checkout.call_args.args[1:], ("Cuero", "1.0.0"))
+            self.assertEqual(inspect.call_args.kwargs, {"release": True})
+            self.assertIn("untagged", suite.matrix(rows))
+            self.assertEqual(rows["Cuero"]["common"]["version"], "1.1.0")
+            previous = {"dependencies": copy.deepcopy(rows)}
+            previous["dependencies"]["Cuero"]["commit"] = "d" * 40
+            with self.assertRaisesRegex(ValueError, "Source changed"):
+                suite.snapshot([item], previous)
+
     def test_catalog_and_all_platforms(self):
         catalog = json.loads((suite.SOURCE / "catalog.json").read_text())
         self.assertEqual(set(catalog), suite.SHARED_BUILD)
@@ -116,6 +137,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_publish_only_after_verification_and_idempotent_retry(self):
         manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
+        manifest["dependencies"] = {"Cuero": record()}
         history = []
         calls = []
 
@@ -126,12 +148,15 @@ class ReleaseTests(unittest.TestCase):
             calls.append(action)
             if action == "create":
                 self.assertIn("--draft", args)
+                self.assertIn("untagged", args[args.index("--notes") + 1])
                 history.append({"tag_name": args[3], "draft": True, "prerelease": False, "assets": []})
             elif action == "upload":
                 for file in args[4:args.index("--repo")]:
                     history[0]["assets"].append(asset(file.name, file.read_bytes()))
             elif action == "edit":
-                self.assertEqual(len(history[0]["assets"]), 5)
+                self.assertEqual({a["name"] for a in history[0]["assets"]}, {
+                    suite.MANIFEST, suite.MATRIX, "SHA256SUMS",
+                    *(suite.filename(manifest, key) for key in suite.OUTPUTS)})
                 self.assertIn("--draft=false", args)
                 history[0]["draft"] = False
             else:
@@ -146,7 +171,11 @@ class ReleaseTests(unittest.TestCase):
             self.assertFalse(calls)
             for platform in suite.OUTPUTS:
                 (suite.DIST / suite.filename(manifest, platform)).write_bytes(b"binary")
+            with self.assertRaisesRegex(ValueError, "inventory differ"):
+                suite.publish(dict(manifest, dependencies={}))
             suite.publish(manifest)
+            self.assertIn("untagged", (suite.DIST / suite.MATRIX).read_text())
+            self.assertIn(suite.MATRIX, (suite.DIST / "SHA256SUMS").read_text())
             suite.publish(manifest)
             self.assertEqual(calls, ["create", "upload", "edit"])
             history[0]["assets"].pop()

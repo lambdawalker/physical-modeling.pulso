@@ -10,11 +10,14 @@ from pathlib import Path
 import re
 import ssl
 import subprocess
+import tempfile
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import zipapp
 
+from dependencies import catalog as library_tags
+from dependency_updates import checkout, inspect, matrix
 from workspace import HUB, OWNER, PROJECTS, SHARED_BUILD
 
 REPO = f"{OWNER}/{PROJECTS['Pulso']}"
@@ -22,6 +25,7 @@ SOURCE = HUB / "installer"
 BUILD = HUB / "build"
 DIST = HUB / "dist"
 MANIFEST = "pulso-suite.json"
+MATRIX = "pulso-dependencies.md"
 PLATFORMS = {"windows": "Windows-x64-Setup.exe", "macos": "macOS-universal.dmg",
              "linux": "Linux-amd64.deb"}
 OUTPUTS = {**PLATFORMS, "linux": "Linux-amd64.pyz"}
@@ -124,6 +128,31 @@ def plan(products, previous, month, recipe):
     return {"schema": 1, "recipe": recipe, "version": version, "instruments": products}, changed
 
 
+def snapshot(products, previous):
+    """Read the tagged source of each selected binary, never the moving main branch."""
+    tags = library_tags()
+    old = previous.get("dependencies", {})
+
+    def capture(product):
+        name, version = product["name"], product["version"]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / name
+            checkout(folder, name, version)
+            record = inspect(folder, tags, release=True)
+        prior = old.get(name)
+        if prior and prior["version"] == version:
+            for field in ("commit", "common", "art"):
+                before, after = prior[field], record[field]
+                if field != "commit":
+                    before, after = before["commit"], after["commit"]
+                if before != after:
+                    raise ValueError(f"Source changed for {name} v{version}")
+        return name, record
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(pool.map(capture, products))
+
+
 def discover():
     catalog = json.loads((SOURCE / "catalog.json").read_text())
     if set(catalog) != SHARED_BUILD:
@@ -146,7 +175,13 @@ def discover():
         if previous["schema"] != 1 or last["tag_name"] != "suite-" + previous["version"]:
             raise ValueError("Unexpected previous manifest")
     recipe = subprocess.check_output(["git", "rev-parse", "HEAD:installer"], cwd=HUB, text=True).strip()
-    return plan(products, previous, datetime.now(timezone.utc).strftime("%Y.%m"), recipe)
+    manifest, changed = plan(products, previous, datetime.now(timezone.utc).strftime("%Y.%m"), recipe)
+    # A library tag alone does not create another suite edition.
+    if changed or "dependencies" not in previous:
+        manifest["dependencies"] = snapshot(products, previous)
+    else:
+        manifest["dependencies"] = previous["dependencies"]
+    return manifest, changed
 
 
 def fetch(product, platform, root):
@@ -209,6 +244,13 @@ def publish(manifest):
     files = {name: DIST / name for name in [MANIFEST, *(filename(manifest, p) for p in OUTPUTS)]}
     if any(not f.is_file() or not f.stat().st_size for f in files.values()):
         raise ValueError("Incomplete suite")
+    records = manifest["dependencies"]
+    included = {p["name"]: p["version"] for p in manifest["instruments"]}
+    if {name: row["version"] for name, row in records.items()} != included:
+        raise ValueError("Dependency matrix and suite inventory differ")
+    table = matrix(records)
+    files[MATRIX] = DIST / MATRIX
+    files[MATRIX].write_text(f"# Pulso Suite {version} dependencies\n\n" + table)
     checksums = DIST / "SHA256SUMS"
     checksums.write_text("".join(f"{sha(f.read_bytes())}  {name}\n" for name, f in files.items()))
     files[checksums.name] = checksums
@@ -221,12 +263,11 @@ def publish(manifest):
 
     release = find()
     if release is None:
-        notes = [f"- {p['name']} {p['version']}" for p in manifest["instruments"]]
         gh("create", tag, "--draft", "--target", os.environ["GITHUB_SHA"],
            "--title", "Pulso Suite " + version, "--notes",
            "Offline installers for Windows x64, universal macOS and Debian/Ubuntu amd64. "
            "Windows is unsigned. macOS is ad hoc signed and unnotarized.\n\n"
-           + "\n".join(notes) + f"\n\n[Installation guide](https://github.com/{REPO}/blob/{tag}/docs/suite.md)")
+           + table + f"\n[Installation guide](https://github.com/{REPO}/blob/{tag}/docs/suite.md)")
         release = find()
     if not release or release["prerelease"]:
         raise ValueError("Unexpected suite release state")
