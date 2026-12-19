@@ -14,6 +14,7 @@ Trace the signal from the player to the microphone. Describe the contact surface
 | Wood or cavity | Striker noise versus body modes, support and cavity response | [Madera bodies](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Bodies.hpp) and [timbre](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Timbre.hpp) |
 | Hoop and shell | Head-only stroke versus simultaneous rimshot or shell pattern | [Chispa drum](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Drum.hpp) |
 | Loose grains and bead nets | Compare the two stroke directions and the settling time after a roll | [Semilla contact model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Rattle.hpp) |
+| Scraping ridges | Reverse direction halfway, stop moving, then check that contact stays silent. Compare the spacing and contrast of impacts between surfaces. | [Surco scraper](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/Scrape.hpp) and [spectral fitting](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/tools/measure.py) |
 
 ## Fit evidence in stages
 

@@ -26,6 +26,8 @@ modelY = (0.5 - (pointerY - top) / height) * 376
 
 [Semilla’s shaker model](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/shakers.hpp) also uses (520, 230) in 3D. Its pose receives the actual push or pull, speed and duration of each stroke. Its flat mode uses two [playable rectangles](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Scene.hpp) and skips mesh generation.
 
+[Surco’s scraper](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/scrapers.hpp) uses a 604 × 240 stage centered at (330, 286). The audio engine reports position and contact pressure. Tag 0 starts a scrape, tag 1 knocks on the rim and tag 2 grabs the tool. Right-drag orbits the camera. With 3D off, a [playable strip](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/Panel.hpp) still sends position gestures.
+
 Use [`pm::ui::pick`](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/triangles.hpp) on the displayed pose. It selects the nearest visible face and returns −1 for a miss. The center maps to (0, 0). Test edges, occlusion, maximum slot count, camera changes and focus. Recheck mic and instrument IDs after changing draw order.
 
 ## Animate the performed sound

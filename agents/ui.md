@@ -31,7 +31,7 @@ Use the [shared controls](https://github.com/lambdawalker/physical-modeling.puls
 
 ## Resize once, pick in the same coordinates
 
-All six editors use a **1120 × 800** logical canvas. Cuero, Dueto, Foundry and Madera reserve **604 × 376** for the stage. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Panel.hpp) and [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Panel.hpp) use a **604 × 240** stage and two rows of stroke pads. Pixel resolution depends on window size and display density.
+All seven editors use a **1120 × 800** logical canvas. Cuero, Dueto, Foundry and Madera reserve **604 × 376** for the stage. [Chispa](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Panel.hpp) and [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Panel.hpp) use a **604 × 240** stage and two rows of stroke pads. [Surco](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/Panel.hpp) uses that stage with three rows for strokes and grooves. Pixel resolution depends on window size and display density.
 
 1. Identify the units of the host event, window and drawable. Convert coordinates into the same units as the [Canvas](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/geometry.hpp) exactly once. Guard zero-size windows.
 2. Scale uniformly by the smaller width or height ratio. Use `Canvas::x()` and `y()` for the rounded letterbox origin and `localX()` and `localY()` for input. Ignore presses in the margins. Use the same `Dial` rectangles for painting, controller entry and numeric editing.

@@ -18,6 +18,7 @@ PROJECTS = {
     "Madera": "physical-modeling.pulso.clave",
     "Chispa": "physical-modeling.pulso.timbales",
     "Semilla": "physical-modeling.pulso.shakers",
+    "Surco": "physical-modeling.pulso.scrapers",
 }
 SHARED_BUILD = PROJECTS.keys() - {"Pulso", "Common", "Art"}
 

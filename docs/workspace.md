@@ -17,6 +17,7 @@ The outer directory groups independent Git repositories. The inner `Pulso/` carr
   Dueto/     physical-modeling.pulso.bongos
   Chispa/    physical-modeling.pulso.timbales
   Semilla/   physical-modeling.pulso.shakers
+  Surco/     physical-modeling.pulso.scrapers
 ```
 
 If starting an agent inside a sibling instrument, point it at `../Pulso/AGENTS.md` and the task. A tool that only searches ancestor directories may miss a sibling. Do not copy the guides into each product. [Assignments](assignments.md) includes example tasks.
