@@ -2,7 +2,35 @@
 
 [Workspace](workspace.md) · [Release guide](../agents/release.md) · [Live dependency matrix](https://github.com/lambdawalker/physical-modeling.pulso/actions?query=workflow%3A%22Pulso+dependency+matrix%22)
 
-A VST records two Git submodule commits and the full Common commit used to build it. Its generated `dependencies.json` associates each commit with a stable version from the corresponding library. Each library and instrument has an independent version series. Continue to use the pinned commits when reproducing a build.
+A VST records two Git submodule commits and the full Common commit used to build it. Its generated `dependencies.json` records each exact commit. The optional version is null for a development pin and a numeric version for a stable pin. Each library and instrument has an independent version series. Continue to use the pinned commits when reproducing a build.
+
+## Develop without tags
+
+Use `pin` to work on a development commit. The normal `check` runs offline when both pins are commits. Neither command creates a tag. Run these examples from the workspace parent.
+
+If the submodules are already at the desired revisions, record their staged commits.
+
+```sh
+git -C Cuero add Source/vendor/pulso/common Source/vendor/pulso/art
+python3 Pulso/tools/dependencies.py pin Cuero
+python3 Pulso/tools/dependencies.py check Cuero
+git -C Cuero add dependencies.json .github/workflows/release.yml
+```
+
+To select exact revisions, first fetch them into their respective submodules. The following example uses the two library checkouts in this workspace. Publish the commits to their source repositories before pushing an instrument PR so CI can fetch them.
+
+```sh
+common=$(git -C Common rev-parse HEAD)
+art=$(git -C Art rev-parse HEAD)
+git -C Cuero/Source/vendor/pulso/common fetch --no-tags "$PWD/Common" "$common"
+git -C Cuero/Source/vendor/pulso/art fetch --no-tags "$PWD/Art" "$art"
+python3 Pulso/tools/dependencies.py pin Cuero --common "$common" --art "$art"
+python3 Pulso/tools/dependencies.py check Cuero --common "$common" --art "$art"
+git -C Cuero add dependencies.json .github/workflows/release.yml
+git -C Cuero submodule update --init -- Source/vendor/pulso/common Source/vendor/pulso/art
+```
+
+The explicit flags take full 40-character commit IDs. When changing only one library, omit the other flag to keep its existing pin. Stable pins are checked against their published tags. A new commit must exist in the matching submodule. The tool verifies both IDs before staging any changes, updates the build workflow to the Common commit and writes the manifest. It leaves the submodule working directories alone. Run the final update command in a clean checkout before building. On `check` the same flags assert expected revisions without modifying files.
 
 ## Start from existing releases
 
@@ -19,12 +47,12 @@ The earlier pair is used by Semilla 1.1.0. The later pair is used by Foundry 3.5
 
 ## Integration order
 
-1. Merge the Common and Art tagging workflows. Each tests the requested main-history commit before creating an annotated tag. Create the four initial tags on the historical commits above. Never move a tag to the merge commit.
+1. For stable releases, merge the Common and Art tagging workflows. Each tests the requested main-history commit before creating an annotated tag. Use the historical commits above for the four reserved tags. Development builds can use commit pins throughout.
 2. Merge the Pulso tooling. Each VST pins a reviewed revision of these tools in its release workflow. Preserve that commit when merging or replace the tooling ref in the consumers with the integrated Pulso commit before deleting the branch.
-3. Merge each instrument branch into the current development work. If that work has new library pins, keep them and run the sync command below. The merger should retain both the library validation job and any updated Common workflow SHA.
+3. Merge each instrument branch into the current development work. Keep new library pins and run `pin` for development or `sync` to resolve stable versions. The merger should retain both the library validation job and any updated Common workflow SHA.
 4. Enable the optional proposal credential after the consumer checks are in place. Inspect the job summary and review each proposed dependency change in the instrument repository.
 
-## Work on a VST
+## Prepare a stable release
 
 Use the sibling layout in the workspace guide. Stage the two submodule revisions first. Run the commands from the parent folder, replacing Cuero with the desired product.
 
@@ -36,7 +64,7 @@ python3 Pulso/tools/dependencies.py check Cuero
 python3 Pulso/tools/dependencies.py check Cuero --release
 ```
 
-Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check warns about these pending tags. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
+Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check accepts a null version and warns only about a provisional historical label. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
 
 ## Propose updates
 

@@ -52,9 +52,9 @@ def parse_tags(lines):
             if ref.startswith(prefix) and SEMVER.fullmatch(ref[len(prefix):])}
 
 
-def catalog():
+def catalog(libraries=LIBRARIES):
     result = {}
-    for lib in LIBRARIES:
+    for lib in libraries:
         refs = git(".", "ls-remote", "--tags", url(lib.title()), "refs/tags/v*")
         result[lib] = parse_tags(refs)
         for version, expected in BASELINES[lib].items():
@@ -96,26 +96,45 @@ def resolve(commits, tags, *, planned=False):
     return result
 
 
-def check(folder, tags, *, release=False, legacy=False):
+def commit_id(value):
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", value) or int(value, 16) == 0:
+        raise ValueError("Expected a full nonzero 40-character Git commit ID")
+    return value.lower()
+
+
+def check(folder, tags=None, *, release=False, legacy=False, expected=None):
     commits, _ = pins(folder)
+    for lib, value in (expected or {}).items():
+        if commit_id(value) != commits[lib]:
+            raise ValueError(f"{lib} expected {value}, found {commits[lib]}")
     path = folder / LOCK
     if legacy and not path.exists():
-        return resolve(commits, tags)
+        return resolve(commits, catalog() if tags is None else tags)
     lock = json.loads(path.read_text())
+    return validate(commits, lock, tags, release=release)
+
+
+def validate(commits, lock, tags=None, *, release=False):
     if not isinstance(lock, dict) or set(lock) != set(LIBRARIES):
         raise ValueError(f"Expected common and art in {LOCK}")
     for lib, sha in commits.items():
         value = lock[lib]
         if not isinstance(value, dict) or set(value) != {"version", "commit"} or value["commit"] != sha:
             raise ValueError(f"{lib} gitlink {sha} disagrees with {LOCK}")
+        commit_id(sha)
         version = value["version"]
-        if version is not None:
-            number(version)
-            target = tags[lib].get(version)
-            if target == sha:
-                continue
-            if target or BASELINES[lib].get(version) != sha:
-                raise ValueError(f"{lib} v{version} does not resolve to {sha}")
+        # An explicit development pin has no dependency on a tag catalog.
+        if version is None:
+            if release:
+                raise ValueError(f"Release requires a published {lib} tag for {sha}")
+            continue
+        number(version)
+        source = catalog([lib]) if tags is None else tags
+        target = source[lib].get(version)
+        if target == sha:
+            continue
+        if target or BASELINES[lib].get(version) != sha:
+            raise ValueError(f"{lib} v{version} does not resolve to {sha}")
         if release:
             raise ValueError(f"Release requires a published {lib} tag for {sha}")
         print(f"Warning: {lib} {sha} awaits a stable tag. Release blocked.", file=sys.stderr)
@@ -137,19 +156,67 @@ def sync(folder, tags):
     return check(folder, tags)
 
 
+def pin(folder, requested):
+    """Stage explicit commit IDs or take both from the index. Leave working copies intact."""
+    commits, caller = pins(folder, repair=True)
+    path = folder / LOCK
+    previous = json.loads(path.read_text()) if requested and path.exists() else {}
+    updates = []
+    lock = {}
+    for lib in LIBRARIES:
+        old = commits[lib]
+        if requested and lib not in requested:
+            # A single-library update must not discard the other stable tag.
+            lock[lib] = previous.get(lib, {"version": None, "commit": old})
+            continue
+        sha = commit_id(requested.get(lib, old))
+        if sha != old:
+            # Verify the commit against this library before changing either gitlink.
+            checkout = folder / module(lib)
+            error = f"Fetch {sha} in {checkout} before pinning it"
+            if not (checkout / ".git").exists():
+                raise ValueError(error)
+            try:
+                kind = git(checkout, "cat-file", "-t", sha)
+            except subprocess.CalledProcessError as exc:
+                raise ValueError(error) from exc
+            if kind != "commit":
+                raise ValueError(f"{lib} {sha} is not a commit")
+            updates.append(f"160000 {sha}\t{module(lib)}\n")
+        commits[lib] = sha
+        lock[lib] = {"version": None, "commit": sha}
+    validate(commits, lock)
+    if updates:
+        subprocess.run(["git", "-C", str(folder), "update-index", "--index-info"],
+                       input="".join(updates), text=True, check=True)
+    write(folder, lock, caller)
+    return lock
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["sync", "check"])
+    parser.add_argument("command", choices=["pin", "sync", "check"])
     parser.add_argument("folder", type=Path, nargs="?", default=Path.cwd())
     parser.add_argument("--release", action="store_true", help="require actual stable tags")
+    for lib in LIBRARIES:
+        parser.add_argument("--" + lib, metavar="SHA", help=f"pin or check this exact {lib} commit")
     args = parser.parse_args()
-    if args.command == "sync" and args.release:
+    requested = {lib: getattr(args, lib) for lib in LIBRARIES if getattr(args, lib) is not None}
+    if args.command != "check" and args.release:
         parser.error("Use check --release after sync")
-    tags = catalog()
-    lock = (sync(args.folder, tags) if args.command == "sync" else
-            check(args.folder, tags, release=args.release))
+    if requested and args.command == "sync":
+        parser.error("Use pin for exact commits or check to verify them")
+    if args.command == "pin":
+        lock = pin(args.folder, requested)
+    elif args.command == "sync":
+        lock = sync(args.folder, catalog())
+    else:
+        lock = check(args.folder, release=args.release, expected=requested)
     print(json.dumps(lock, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

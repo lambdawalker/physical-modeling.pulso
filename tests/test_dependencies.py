@@ -44,6 +44,50 @@ class Dependencies(unittest.TestCase):
         git(p, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "Test")
         git(p, "tag", "v1.0.0")
 
+    def test_commit_only_pipeline_is_offline_and_exact(self):
+        with patch.object(deps, "catalog", side_effect=AssertionError("unexpected tag lookup")):
+            lock = deps.pin(self.folder, {})
+            self.assertEqual(lock["common"], {"version": None, "commit": A})
+            self.assertIsNone(lock["art"]["version"])
+            self.assertEqual(deps.check(self.folder, expected={"common": A.upper(), "art": B}), lock)
+            with self.assertRaisesRegex(ValueError, "art expected"):
+                deps.check(self.folder, expected={"art": D})
+            with self.assertRaisesRegex(ValueError, "Release requires"):
+                deps.check(self.folder, release=True)
+            for bad in ("v1.2.0", "abc", "0"*40, "x"*40, "--help"):
+                with self.assertRaisesRegex(ValueError, "40-character"):
+                    deps.pin(self.folder, {"common": bad})
+            workflow = self.folder / deps.WORKFLOW
+            workflow.write_text(workflow.read_text().replace(A, D))
+            with self.assertRaisesRegex(ValueError, "workflow"):
+                deps.check(self.folder)
+            deps.pin(self.folder, {})
+            self.assertEqual(deps.check(self.folder), lock)
+
+    def test_explicit_local_commit_keeps_other_version_and_worktree(self):
+        path = self.folder / deps.module("common")
+        path.mkdir(parents=True, exist_ok=True)
+        git(path, "init", "-q")
+        def commit():
+            git(path, "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                "commit", "--allow-empty", "-qm", "model")
+            return git(path, "rev-parse", "HEAD")
+        target, tip = commit(), commit()
+        before = git(self.folder, "write-tree")
+        with self.assertRaisesRegex(ValueError, "Fetch"):
+            deps.pin(self.folder, {"common": target, "art": D})
+        self.assertEqual(git(self.folder, "write-tree"), before)
+        with self.assertRaisesRegex(ValueError, "not a commit"):
+            deps.pin(self.folder, {"common": git(path, "rev-parse", "HEAD^{tree}")})
+        with patch.object(deps, "catalog", return_value=self.tags) as lookup:
+            lock = deps.pin(self.folder, {"common": target})
+            lookup.assert_called_once_with(["art"])
+            self.assertEqual(deps.check(self.folder), lock)
+        self.assertEqual(lock["art"], self.lock["art"])
+        self.assertEqual(lock["common"], {"version": None, "commit": target})
+        self.assertEqual(git(path, "rev-parse", "HEAD"), tip)
+        self.assertEqual(deps.pins(self.folder)[1], target)
+
     def test_peel_annotated_tags_ignore_prereleases_and_sort_numerically(self):
         result = deps.parse_tags(f"{A} refs/tags/v1.9.0\n{D} refs/tags/v1.10.0\n"
                                  f"{C} refs/tags/v1.10.0^{{}}\n{A} refs/tags/v01.99.0\n"
