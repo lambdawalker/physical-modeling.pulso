@@ -109,7 +109,7 @@ def main(archive):
             parser.error("Choose from " + ", ".join(sorted(names)))
         excluded = (excluded - names) | (names - chosen)
     interactive = not (args.yes or args.dry_run)
-    print(f"Pulso Suite {manifest['version']}  ·  Stereo + Multi VST3 and standalone apps")
+    print(f"Pulso Suite {manifest['version']}  ·  Stereo + Multi VST3, CLAP when included, and standalone apps")
     folder = args.vst3_dir or DEFAULT
     if interactive and not args.vst3_dir:
         folder = Path(input(f"New VST3 directory [{folder}] ").strip() or folder)
@@ -141,7 +141,7 @@ def main(archive):
         install(archive, selected, Path(temp))
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(sorted(excluded)))
-    print("Done. Rescan VST3 plug-ins in your DAW.")
+    print("Done. Rescan VST3 and CLAP plug-ins in your DAW.")
 
 
 if __name__ == "__main__":

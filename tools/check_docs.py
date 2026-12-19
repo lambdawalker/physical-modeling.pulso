@@ -63,7 +63,7 @@ def check_remote(link, with_sources):
         rest = ["blob", "main", ".github", "workflows", *rest[2:]]
     if link.hostname == "raw.githubusercontent.com":
         rest = ["blob", *rest]
-    if not rest or rest[0] in {"releases", "actions", "issues", "pulls"}:
+    if not rest or rest[0] in {"releases", "actions", "issues", "pulls", "pull"}:
         return "repository"
     if len(rest) < 2 or rest[0] not in ("blob", "tree"):
         raise ValueError("unrecognized source link")
