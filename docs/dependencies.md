@@ -77,6 +77,33 @@ python3 Pulso/tools/dependencies.py check Cuero --release
 
 Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check accepts a null version and warns about a reserved label until it is published. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
 
+## Release all VSTs
+
+Run [release_vsts.py](../tools/release_vsts.py) from the Pulso checkout with Python 3.10 or later. The script reads each instrument's remote `main` and uses its own `VERSION`. For example, a file containing `2.10.3` produces the tag `v2.10.3`. Pulso, Common and Art are excluded. No sibling checkouts or version edits are needed.
+
+Use a GitHub personal access token scoped to the seven instrument repositories with **Contents** and **Actions** set to **Read and write**. The token needs read access to the public Common and Art tags. Enable Actions in the instrument repositories. Use a personal token or GitHub App token that can trigger tag pushes. GitHub's automatic workflow token suppresses those runs.
+
+The terminal prompt hides your input. For automation set `GH_TOKEN` or `GITHUB_TOKEN` in the environment from your secret store. The script prefers `GH_TOKEN`. Keep the token out of command arguments and files.
+
+```bash
+# Preview only
+python3 tools/release_vsts.py
+
+# Tag and publish the missing versions
+python3 tools/release_vsts.py --apply
+```
+
+| State for the current version | What happens with `--apply` |
+| --- | --- |
+| Tag and release exist | Skip. Preserve existing assets, notes, prereleases and drafts. |
+| Neither exists | Verify the pinned libraries and build workflow, then create the tag at the inspected main commit. The normal tag workflow publishes the tested packages and checksums. |
+| Only the tag exists | Follow the running tag build. If the earlier build failed or is gone, rebuild the same tagged commit and publish the missing release. |
+| Release exists without a tag | Report the conflict and leave it untouched. |
+
+Recovery uses the [GitHub CLI](https://cli.github.com/) (`gh` on PATH) to download packages from the successful rebuild and create a release with generated notes, seven packages and `SHA256SUMS`. Install it before running the batch so recovery is available. The script never moves a tag. If main advanced after tagging, the tagged commit must still belong to main's history and carry the same version.
+
+Builds run in parallel. Each instrument gets a 90-minute build wait by default. Use `--timeout 120` for a two-hour wait. A timeout leaves remote builds running. An error exits the script with a nonzero status once the other instruments finish. Fix the reported problem and run the same command again to resume.
+
 ## Propose updates
 
 The [scheduled workflow](../.github/workflows/dependencies.yml) scans public main branches hourly and writes a linked compatibility table to its job summary. It also runs on demand. Pull requests and manual previews are read-only. For a local preview run this command from Pulso.

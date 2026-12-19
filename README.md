@@ -45,6 +45,10 @@ python3 Pulso/tools/workspace.py check
 
 Already have the repositories? Run `python3 Pulso/tools/workspace.py status` from their parent. You can also clone a [single instrument](docs/workspace.md#work-on-one-instrument). The tool uses Python 3.10+ and Git. It leaves existing checkouts in place.
 
+## Release all VSTs
+
+From this repository, run `python3 tools/release_vsts.py` to preview the seven instruments. Run `python3 tools/release_vsts.py --apply` to publish the missing versions. The script prompts for a GitHub token or uses `GH_TOKEN` or `GITHUB_TOKEN`. It skips existing tag and release pairs. See [token permissions and recovery](docs/dependencies.md#release-all-vsts).
+
 ## Work with an agent
 
 Start with [AGENTS.md](AGENTS.md). The [topic guides](AGENTS.md#find-the-right-guide) point to actual implementation files. The [task prompts](docs/assignments.md) define deliverables for design, implementation, audit and repair. Use the [instrument brief](templates/instrument-brief.md) and [verification record](templates/verification-record.md) for decisions and evidence.
