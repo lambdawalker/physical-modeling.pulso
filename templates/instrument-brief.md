@@ -34,6 +34,18 @@ Copy this file to the target project. Replace each bracketed item. Delete irrele
 
 Record held, repeated, simultaneous and cancellation behavior. List any transport, bank, phrase and note-layout rules. Supply a short score with absolute event times or beats and a tempo.
 
+## Physical gesture
+
+Use the [modeling guide](../docs/modeling.md) to describe one representative performance.
+
+| Decision | Record |
+| --- | --- |
+| Playable extent | [surface, path or motion range, units, reference directions, boundaries and exclusions] |
+| Independent inputs | [what the player sets, what the model derives, what the keyboard supplies by default] |
+| Timing | [values captured at onset, live controls, motion between events, release and persistent state] |
+| Reproduction | [same gesture from the editor and MIDI, recorded data, comparison with variation disabled] |
+| Open question | [one change to the physical action, audible prediction and evidence needed] |
+
 ## Engine and state
 
 - **Signal path** — [input → gesture → excitation → resonator → support → pickup → mix → buses]

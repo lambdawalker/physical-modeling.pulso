@@ -8,12 +8,20 @@ Common holds reusable C++20 algorithms and tooling. Art owns procedural surfaces
 
 | Task | Start here |
 | --- | --- |
+| Transfer editor gestures to the audio thread | [EventQueue](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/event_queue.hpp) carries a product-defined event type in bounded snapshots |
+| Encode a strike or apply a contact pulse | [Points and strikes](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/engines/strike/surface.hpp) and [excitation](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/engines/strike/excitation.hpp) |
 | Order incoming events or export a phrase | [EventOrder](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/midi/order.hpp), [MIDI encoder](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/midi/file.hpp) |
 | Route dry voices and room returns | [Outputs](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) |
 | Model contact, resonance and space | [Resonators](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/resonators.hpp), [radial modes](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/radial_modes.hpp), [room](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/room.hpp) |
 | Reuse variable damping and double contact | [Rack gestures](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/rack_gestures.inc) needs the product's gesture indices and `modeOrder` in scope. See [Foundry](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/Engine.hpp). |
 | Lay out, draw and pick | [Geometry](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/geometry.hpp), [painter](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/painter.hpp), [triangles](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/triangles.hpp) |
 | Render or drag files | [bgfx](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/bgfx_renderer.hpp), [portable canvas](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/portable_canvas.inc), [file drag](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/ui/file_drag.hpp) and [implementation](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/src/file_drag.cpp) |
+
+## Choose what to share
+
+Use the [engine guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/docs/Engines.md) to choose components by their inputs and lifetime. Audio, MIDI and DSP helpers work across families. The strike directory handles discrete contacts. An instrument can send motion events through the same queue without adopting a point, a note or a strike voice. Keep grain flight or scraper travel with its family until another instrument can use the same behavior.
+
+[Foundry](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/Surface.hpp) supplies its area identities, CC bands and lip dimensions. [Semilla](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Rattle.hpp) supplies its own collision timing. Check the product pin before using any of these headers.
 
 ## Build against the intended revision
 

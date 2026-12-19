@@ -21,6 +21,7 @@ Use **pass**, **fail**, **untested** or **out of scope**. Include a reason for s
 | Area | Stimulus and context | Expected result or bound | Observed result and evidence | Status |
 | --- | --- | --- | --- | --- |
 | Model and articulation | | | | |
+| Gesture boundaries, continued motion and replay | | | | |
 | Controller, automation and variation | | | | |
 | Transport, performance and note release | | | | |
 | State and old sessions | | | | |

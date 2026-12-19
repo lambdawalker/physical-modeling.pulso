@@ -14,6 +14,7 @@ Start with the [Pulso task index](../AGENTS.md) and [workspace map](../docs/work
 ## Design priorities
 
 - **First sound.** Name the first note, articulation, listening cue and stop gesture. The initial patch must be useful without external sample packs, a network connection or a visible editor unless the brief explicitly requires a dependency.
+- **Playable gesture.** Follow [the modeling guide](../docs/modeling.md). Describe what the player controls at contact, what can change while playing and what continues after release. Test whether varying one physical action at a time gives the player an audible and repeatable choice.
 - **One instrument.** One model and parameter definition serve plug-in, standalone, renderer and tests. Adapt clock, MIDI, audio, UI and file access at the edges. A host opening the editor or changing frame rate must leave the audio performance intact.
 - **Physical meaning.** Tie every exposed sound parameter to a mechanism, range, enabling conditions and expected result. Keep levels, tone, timing and visual feedback distinguishable. Represent uncertainty honestly, especially for material, thickness and dimensions inferred from a video.
 - **Coexistence.** Budget CPU, memory, idle work, maximum voices and rendering cost on named hardware with other instances active. Provide an inexpensive playing surface even if graphics initialization fails.

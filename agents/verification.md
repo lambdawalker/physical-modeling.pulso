@@ -61,6 +61,7 @@ The portable build writes the app under `Source/standalone/out/` and generates `
 | --- | --- |
 | Timing | Schedule an offset hit, simultaneous CC and note, choke and panic. Check pre-hit silence, onset and finite tails at 44.1, 48 and 96 kHz and several block sizes including an irregular one. |
 | Sound | Match the seed, rate, gain, inputs and transport across renders. Compare peak and RMS, partials and decay. For a behavior-preserving extraction compare samples against the previous build. |
+| Gesture | For surfaces, compare adjacent points, shared joins, the [lip transition](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/surface-test.cpp) and [recorded coordinates](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Source/tests/panel-test.cpp). For motion, replay a reversal and release at different block sizes. Compare editor input with the same MIDI gesture where supported. |
 | State | Test all controls under enabling conditions, saved projects, old kits, automation with the UI closed, slot count changes and output isolation. |
 | UI and cost | Check [resize and input](ui.md), hidden and visible instances, 3D off and on, multiple instances, idle and peak CPU and memory. |
 | Host | Scan and open both variants, send notes, compare a bounce, reopen the session and launch the standalone. Record the host and platform. |

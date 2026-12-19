@@ -23,6 +23,7 @@ Allocate render targets for the **current drawable**. Rasterize fonts at the int
 ## Make 3D explain the sound
 
 - Derive geometry from model dimensions and material. Attach parts around real pivots. Position the mount, hand or stick and pickup to clear the object throughout the playable range. Keep close microphones aimed consistently when a rack changes size or a bell tilts.
+- For a [playable area or moving contact](../docs/modeling.md), show which part responds before the player acts. Keep the next target distinct from the performed gesture. Check that turning the model, switching views or resizing preserves the physical point or path.
 - Use the actual performed strike data after variation. Drive the tip to the resolved surface point along the correct angle, then rebound. Separate approach, contact and release. Never delay audio for the animation. If the event arrives at impact, start at contact and show recovery.
 - Place the contact circle in the surface plane. For an illustrative wave, expand and fade geometry along the surface with impact energy. Tie vibration and decay to measured mode energy, damp them on choke, and avoid shifting the entire stand. Label exaggerated deformation, resonance coloring and slow motion as visual aids. Slow motion must leave audio time intact.
 - Show abbreviated preset names on the numbered slots, scroll overflowing slots with arrows and the wheel, and bring the selected slot into view. Display note names and octaves on white and black keys alongside the computer shortcuts.

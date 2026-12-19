@@ -21,7 +21,11 @@ Pair numbers above start at 1 as shown to a player. The [Common output helper](h
 
 Play **Q W E R T** for open mouth, muted body, open body, muted mouth and choke. Thirteen five-note slots extend to MIDI 124. Each slot keeps its address when a profile changes. **X** triggers the 2–3 campana phrase. CC123 cancels a phrase.
 
-With gesture controllers enabled and no learned override, compare note 60 with CC26 at 0 and 30 for original and direct edge. Send CC26 at 85 with a high starting grip and a low final grip to hear Hand Bloom. Check that release preserves the remaining vibration and choke still works. Restore CC26 to 0. The [historical study](../studies/foundry.md) predates the current gesture and shared-library code.
+**Place the stick.** In a build with the [three working areas](modeling.md#one-cowbell-three-working-areas), set velocity to 105 and turn off variation. Choose Front, Bend or Side, then compare X 64 at Y 8 and Y 95. The point and the reach of the stick determine whether it catches the lip. The [3D view](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Screenshots/ES15.png) highlights the area under the pointer.
+
+**Try it from MIDI.** On channel 10 send CC104 = 64, CC102 = 64 and CC103 = 8 before note 60. This hits Bell 1 on the bend near the mouth. Raise CC103 to 95 and repeat. Use CC1 on channel 1 to damp Bell 1. Send CC121 on channel 10 before the next note to clear its XY aim. [Position guide](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/README.md#playing-by-position) · [Recorded MIDI](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/Demos/Surface-XY.mid)
+
+**Compare classic gestures.** With gesture controllers enabled and no learned override, compare note 60 with CC26 at 0 and 30 for original and direct edge. Send CC26 at 85 with a high starting grip and a low final grip to hear Hand Bloom. Check that release preserves the remaining vibration and choke still works. Restore CC26 to 0. The [historical study](../studies/foundry.md) predates the current gesture and shared-library code.
 
 ## Madera
 
@@ -62,6 +66,8 @@ Play **T T Q T / U T A F** for the contrast between shell, open head, muted stro
 Play **Q A W S** with the Rawhide pair to hear the forward and return strokes of two sizes. Hold **U** for the left roll and add a right accent with **D**. Note-off ends a held roll. The last grains settle. **I** and **K** catch the hands individually. **Space**, note 35, CC120 or CC123 clears both hands and the room. CC1 applies grip, CC20 travel and CC21 hardness.
 
 Use [the profile picker](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Screenshots/Profiles.png) to assign any two of the 16 profiles. Compare a long cabasa sweep with a short egg shake. [Art](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/shakers.hpp) supplies the shaking body, moving beadwork and pickable regions. Test block boundaries, tempo changes, roll release, focus loss and independent dry buses with [the product suite](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/scripts/test.sh).
+
+See [open motion experiments](modeling.md#shakers-and-scrapers) for possible extensions to shaker and scraper control. The map above describes the current Semilla gestures.
 
 ## Builds and downloads
 

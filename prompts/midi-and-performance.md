@@ -15,7 +15,9 @@ Read the [Pulso MIDI guide](../agents/midi.md) and [current product maps](../doc
 
 Map the few most useful live gestures first. State the channel for each part, units, curve and whether a controller affects the ringing voice or the next hit. Distinguish a CC number from a MIDI channel. Treat user-facing channels as 1–16 and check any zero-based implementation boundary.
 
-Foundry uses CC20 for strike position, CC21 for mallet angle and CC1 for grip. Test values 0, 64 and 127 on two simultaneous slots. Exercise the entire range and confirm inactive channels stay quiet. MIDI learn needs visible assignment, overwrite, conflict precedence, clear and recall behavior. Protect channel-mode messages. Test pressure, sustain, release, all-notes-off and all-sound-off according to the instrument contract.
+Foundry uses CC20 for classic position, CC21 for mallet angle and CC1 for grip. Its [XY controls](../agents/midi.md#separate-aim-from-live-control) can arrive on a note channel above the active bell count. Test the receiving channel and the addressed bell separately. Check values 0, 64 and 127, every area boundary, two independent positions, reset and replay. For a sustained gesture, test a change between note-on and release.
+
+Test each mapping with the editor closed. MIDI learn needs visible assignment, overwrite, conflict precedence, clear and recall behavior. Protect channel-mode messages. Test pressure, sustain, release, all-notes-off and all-sound-off according to the instrument contract.
 
 ## Timing and performance
 
