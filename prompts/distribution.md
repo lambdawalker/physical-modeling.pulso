@@ -2,7 +2,7 @@
 
 Read [shared rules](shared.md). Establish the requested scope before changing any publication workflow. Deliver reproducible artifacts for named targets and an accurate path from download to the first note.
 
-Check [Pulso's release workflow](../agents/release.md) and [current product coverage](../docs/instruments.md#builds-and-downloads). Keep the Common submodule and workflow SHA together for every instrument. Test the staged native archive when adding new inputs. Include the generated fonts for the portable editors in Chispa and Semilla.
+Check [Pulso's release workflow](../agents/release.md) and [current product coverage](../docs/instruments.md#builds-and-downloads). Keep the Common submodule and workflow SHA together for every instrument. Test the staged native archive when adding new inputs. Include the generated fonts for the portable editors in Chispa, Semilla and Surco.
 
 ## Source and build
 

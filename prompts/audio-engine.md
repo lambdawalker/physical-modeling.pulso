@@ -16,7 +16,7 @@ Use [the working area and motion examples](../docs/modeling.md) to choose an exp
 
 - **Discrete impact.** Define playable areas, coordinate directions, excluded surfaces and how adjacent areas meet. Show how a given point and force change the sound. Compare two positions at equal strength and two strengths at one position. If two areas touch, test both descriptions of the same point.
 - **Motion with delayed impacts.** Track which bodies are still moving when the hand changes direction. Test a held gesture, a reversal and a catch. Keep the sequence reproducible across audio block boundaries.
-- **Sustained contact.** For a scraper prototype, try a slow pass, a fast pass over the same distance and a lift halfway through. Specify whether the player supplies a path or a speed, how contact is maintained and what happens at zero motion. Treat these as design questions until a playable comparison supports a choice.
+- **Sustained contact.** Use [Surco](../docs/instruments.md#surco) as a reference. Try a slow pass, a fast pass over the same distance and a lift halfway through. Specify whether the player supplies a path or a speed, how contact is maintained and what happens at zero motion. Treat these as design questions until a playable comparison supports a choice.
 
 Choose the family-specific code after identifying the state the model needs. Check [Common's engine components](../agents/common.md#choose-what-to-share) before adding a new abstraction.
 

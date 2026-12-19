@@ -29,5 +29,6 @@ Start with stereo. Where Multi exposes `N` dry stereo pairs plus one wet return,
 | Foundry and Madera | 13 | 5 | 28 |
 | Chispa | 2 | 3 | 6 |
 | Semilla | 2 | 3 | 6 |
+| Surco | 2 (body and scraper) | 3 | 6 |
 
 Foundry and Madera reserve the fifth pair even when additional slots are active. Keep bus positions fixed when the player changes the count. Check that DPF port names, declared channels and actual writes agree. Excite one slot at a time with the room disabled, then isolate the return. Inactive pairs must stay silent. See [Dueto's bus test](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/buses.cpp).

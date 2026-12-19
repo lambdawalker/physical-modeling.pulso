@@ -1,4 +1,4 @@
-# Playing and testing the six instruments
+# Playing and testing the seven instruments
 
 [Pulso](../README.md) · [Workspace setup](workspace.md) · [MIDI guide](../agents/midi.md) · [Output routing](../agents/host.md)
 
@@ -12,6 +12,7 @@ Use the factory patch, first part selected and default note layout for these che
 | Dueto | Q · 36 | P · 45 | 30–35 | 1–3 | 4 |
 | Chispa | Q · 36 | I · 43 | Play the supplied MIDI file | 1–2 | 3 |
 | Semilla | Q · 36 | I · 43 | Hold U · 42 or J · 50 for rolls | 1–2 | 3 |
+| Surco | Q · 36 | Space · 35 clears all sound | Hold 30–34 for grooves or K · 51 for a roll | 1–2 | 3 |
 
 Pair numbers above start at 1 as shown to a player. The [Common output helper](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/audio/outputs.hpp) takes zero-based indices. A choke targets a sounding body. Stopping a running pattern or clearing an entire room return is a separate operation.
 
@@ -67,7 +68,14 @@ Play **Q A W S** with the Rawhide pair to hear the forward and return strokes of
 
 Use [the profile picker](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Screenshots/Profiles.png) to assign any two of the 16 profiles. Compare a long cabasa sweep with a short egg shake. [Art](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/shakers.hpp) supplies the shaking body, moving beadwork and pickable regions. Test block boundaries, tempo changes, roll release, focus loss and independent dry buses with [the product suite](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/scripts/test.sh).
 
-See [open motion experiments](modeling.md#shakers-and-scrapers) for possible extensions to shaker and scraper control. The map above describes the current Semilla gestures.
+## Surco
+
+[Player guide](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/README.md) · [Four-bar MIDI](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Demos/Surco.mid) · [Contact model](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/docs/Model.md) · [Reference measurements](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/docs/Measurements.md) · [Tests](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/scripts/test.sh)
+
+Play **Q R E** on the Cuban gourd, then hold **V** on Merengue. Use K for alternating strokes. The 21 gestures occupy 36–56. Z through B play five one-bar grooves on 30–34. A release stops new loop events and lets the current stroke finish. Space, 35, CC120 and CC123 clear everything. The dry pairs carry body resonance and scraper friction separately.
+
+Drag along the ridges, send CC1 or hold 60 and automate Scrape position. The first CC1 places the tool. Subsequent movement excites ridges in either direction. Verify that parking the tool allows the sound to die away. Check the [flat strip](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Screenshots/Strip.png) with 3D off. Compare the two Multi surfaces and both spring counts with the [profile comparison](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Demos/Profiles.wav).
+[Compare Semilla and Surco](modeling.md#shakers-and-scrapers) to see which motion inputs each engine already follows and what to try next.
 
 ## Builds and downloads
 
@@ -81,5 +89,6 @@ For a versioned build, start with the product's Releases page. For a development
 | Dueto | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.bongos/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.bongos/releases) |
 | Chispa | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.timbales/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.timbales/releases) |
 | Semilla | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.shakers/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.shakers/releases) |
+| Surco | [Workflow](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/actions/workflows/release.yml) | [Releases](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/releases) |
 
-All six instruments use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Each product pins the workflow to its own Common revision. A version tag triggers publication.
+All seven instruments use [the shared Linux, Windows and macOS workflow](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/.github/workflows/build-vst.yml). Each product pins the workflow to its own Common revision. A version tag triggers publication.

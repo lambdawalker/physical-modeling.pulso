@@ -14,11 +14,12 @@ Use the [gesture model](../docs/modeling.md) to distinguish a point captured at 
 | Wood or cavity | Striker noise versus body modes, support and cavity response | [Madera bodies](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Bodies.hpp) and [timbre](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/Source/Timbre.hpp) |
 | Hoop and shell | Head-only stroke versus simultaneous rimshot or shell pattern | [Chispa drum](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Drum.hpp) |
 | Loose grains and bead nets | Compare the two stroke directions and the settling time after a roll | [Semilla contact model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/Source/Rattle.hpp) |
+| Scraping ridges | Reverse direction halfway, stop moving, then check that contact stays silent. Compare the spacing and contrast of impacts between surfaces. | [Surco scraper](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/Source/Scrape.hpp) and [spectral fitting](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/tools/measure.py) |
 
 ## Check how the gesture evolves
 
 - For a struck surface, map local coordinates to a physical point and direction. Resolve edge contact from geometry when possible. Let adjacent areas excite the same modes when they belong to one vibrating body. At shared joins compare the same physical hit from both directions with variation off.
-- For motion, identify what continues between events. Semilla schedules collisions after the hand stroke. Test a reversal during settling and compare a held roll with a catch. For a possible güiro, test whether preserving travel between ridges makes a slow scrape playable across block boundaries.
+- For motion, identify what continues between events. Semilla schedules collisions after the hand stroke. Test a reversal during settling and compare a held roll with a catch. In Surco, reverse a slow scrape across a block boundary and check that the tool reaches the same ridges as it does within a block.
 - Keep the performed event separate from the next aim. An earlier impulse keeps its location. Live grip can still change the decay. Show the same distinction in [the renderer](art.md).
 
 ## Fit evidence in stages

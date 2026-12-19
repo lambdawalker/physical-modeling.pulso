@@ -33,17 +33,21 @@ The model derives lip contact from the point and the reach of the stick. A hit n
 
 ## Shakers and scrapers
 
-For a shaker or scraper, the path between two positions can matter as much as the endpoints. A single point and velocity leave that path unspecified.
+For a shaker or scraper, the path between two positions can matter as much as the endpoints. Try the current gestures first, then change one part of the motion. The experiments below are open questions.
 
-| Family | Starting point | Open listening experiment |
+| Instrument | What you can play now | What the engine remembers |
 | --- | --- | --- |
-| Shakers and maracas | [Semilla](instruments.md#semilla) already models groups of grains in flight, forward and return strokes, rolls and settling. | Keep travel and overall duration fixed. Compare a gradual stop with abrupt braking. Can a player shape the timing of the grain impacts and the tail independently of loudness? |
-| Scrapers such as a güiro | A possible model would follow a tool across successive ridges while contact lasts. | Traverse the same distance slowly and quickly at fixed pressure. Then change pressure at fixed speed. Can the player control the spacing and character of the contacts separately, including a reversal or lift? |
+| [Semilla](instruments.md#semilla) | Play Q then W for a push and return. Hold U for a roll, release it and listen to the last grains settle. Compare that release with a catch on I. | [The shaker model](https://github.com/lambdawalker/physical-modeling.pulso.shakers/blob/main/docs/Model.md) schedules groups of impacts. Motion inside the instrument can continue after the hand stops. |
+| [Surco](instruments.md#surco) | Send CC1 to place the scraper silently. Move it across the ridges, reverse, then hold still. Change CC20 pressure during the pass. | [The scraper model](https://github.com/lambdawalker/physical-modeling.pulso.scrapers/blob/main/docs/Model.md) follows travel, crosses successive ridges and excites the body and rubbing sound. Once the tool stops, the tail can decay. |
 
-These are research questions. The controls, MIDI assignments and engine changes for these experiments remain open. Start with a short repeatable phrase for each experiment and compare it with the simplest available gesture.
+**Shaker experiment.** Keep hand travel and overall duration fixed. Compare a gradual stop with abrupt braking. Can a player shape when the grains land and how they settle independently of loudness? Compare the result with Semilla's existing push, return and catch.
+
+**Scraper experiment.** Repeat one pass with the same speed and pressure. Would moving the tool sideways across the width of the ridges, or engaging fewer tines, give useful control over the texture? Compare with Surco's existing angle and pressure controls. Listen to the body and scraper outputs separately before adding another control.
+
+These experiments leave the choice of physical variables, MIDI assignments and engine changes open. An instrument can use one position, a path over time or several coupled motions where the technique warrants it.
 
 ## Share code where the behavior matches
 
 [Common](../agents/common.md) provides bounded event transport, MIDI ordering and recording, output routing and DSP building blocks. Its [strike components](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/docs/Engines.md) handle point encoding, contact and force pulses. A motion engine can use the same queue with its own event type and maintain its own simulation state. [Art](../agents/art.md) supplies geometry and motion. Each instrument defines how its geometry, controller map, voice and profiles fit together.
 
-Before adopting a model, test one variable at a time with variation off. Compare adjacent positions, both addresses of every join, a second strike during a tail, release and a recorded replay. For continuous motion, also check stops and reversals across different audio block sizes. State which behaviors were measured, estimated or proposed in the [verification record](../templates/verification-record.md).
+Before adopting a model, test one variable at a time with variation off. Compare adjacent positions, both addresses of every join, a second strike during a tail, release and a recorded replay. For continuous motion, also check stops and reversals across different audio block sizes. Where a model retains random contact noise with variation off, compare timing and texture under matched conditions. State which behaviors were measured, estimated or proposed in the [verification record](../templates/verification-record.md).
