@@ -57,6 +57,8 @@ Keep personal fork origins when working in a fork. The canonical-origin check de
 
 ## Change a shared library
 
+See [library version tags and update PRs](dependencies.md) for release pins, manifest generation and the live dependency matrix.
+
 1. Reproduce in a consumer at its existing revision. Decide whether the behavior is shared. Keep single-instrument tuning, UI decisions and tests with the product.
 2. Work in the sibling [Common](../agents/common.md) or [Art](../agents/art.md) checkout. Run the relevant library tests. In a disposable product checkout try the candidate commit in the corresponding submodule and verify the actual consumer.
 3. Before publishing a consumer, ensure the library revision is available from its configured source. Stage the updated Git link in each intended product. For Common, stage the same full SHA in `.github/workflows/release.yml`. For Art, only its own reference changes.
