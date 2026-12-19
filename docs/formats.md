@@ -26,8 +26,8 @@ package upgrades remove obsolete package-owned files: use the CLAP-only ZIPs
 in `~/.clap` when retaining versions on Linux. Existing VST3 IDs are unchanged.
 
 Build commands, platform destinations and limitations are documented in
-[Common's CLAP guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/21920f1e46a2ba8a10c1e51193df11b047265f42/docs/CLAP.md)
-and [web guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/21920f1e46a2ba8a10c1e51193df11b047265f42/docs/Web.md).
+[Common's CLAP guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/ec27d68c22d656b78c34bd9b44091cb41d8d22b0/docs/CLAP.md)
+and [web guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/ec27d68c22d656b78c34bd9b44091cb41d8d22b0/docs/Web.md).
 No tags or public binary releases are required to review these changes. The
 existing tag workflows package the new formats when a release is requested.
 
