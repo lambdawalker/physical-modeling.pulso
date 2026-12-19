@@ -114,48 +114,141 @@ class ReleaseTests(unittest.TestCase):
                     suite.pending({"assets": [bad]}, files)
 
 
-    def test_publish_only_after_verification_and_idempotent_retry(self):
-        manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
-        history = []
-        calls = []
+class PublishTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.start_patch(patch.object(suite, "DIST", Path(temp.name)))
+        self.start_patch(patch.dict(os.environ, GITHUB_SHA="123", GH_TOKEN="test-token"))
+        self.pause = self.start_patch(patch.object(suite.time, "sleep"))
+        self.http = self.start_patch(patch.object(suite, "urlopen", side_effect=self.respond))
+        self.start_patch(patch("builtins.print"))
+        self.manifest, _ = suite.plan([product("1.0.0")], {}, "2026.12", "a")
+        (suite.DIST / suite.MANIFEST).write_text(json.dumps(self.manifest))
+        for platform in suite.OUTPUTS:
+            (suite.DIST / suite.filename(self.manifest, platform)).write_bytes(b"binary")
+        self.release = {"id": 42, "tag_name": "suite-2026.12.1", "draft": True,
+                        "prerelease": False, "assets": [], "body": "Existing notes"}
+        self.listed = []
+        self.writes = []
+        self.reads = []
 
-        def gh(args, check):
-            self.assertTrue(check)
-            self.assertEqual(args[:2], ["gh", "release"])
-            action = args[2]
-            calls.append(action)
-            if action == "create":
-                self.assertIn("--draft", args)
-                history.append({"tag_name": args[3], "draft": True, "prerelease": False, "assets": []})
-            elif action == "upload":
-                for file in args[4:args.index("--repo")]:
-                    history[0]["assets"].append(asset(file.name, file.read_bytes()))
-            elif action == "edit":
-                self.assertEqual(len(history[0]["assets"]), 5)
-                self.assertIn("--draft=false", args)
-                history[0]["draft"] = False
-            else:
-                self.fail("Unexpected operation")
+    def start_patch(self, patcher):
+        self.addCleanup(patcher.stop)
+        return patcher.start()
 
-        with tempfile.TemporaryDirectory() as temp, patch.object(suite, "DIST", Path(temp)), \
-                patch.object(suite, "releases", return_value=history), \
-                patch.dict(os.environ, GITHUB_SHA="123"), patch.object(subprocess, "run", side_effect=gh):
-            (suite.DIST / suite.MANIFEST).write_text(json.dumps(manifest))
-            with self.assertRaisesRegex(ValueError, "Incomplete"):
-                suite.publish(manifest)
-            self.assertFalse(calls)
-            for platform in suite.OUTPUTS:
-                (suite.DIST / suite.filename(manifest, platform)).write_bytes(b"binary")
-            suite.publish(manifest)
-            suite.publish(manifest)
-            self.assertEqual(calls, ["create", "upload", "edit"])
-            history[0]["assets"].pop()
-            suite.publish(manifest)
-            self.assertEqual(calls[-1], "upload")
-            history[0]["assets"][0]["digest"] = "sha256:" + "0" * 64
-            with self.assertRaisesRegex(ValueError, "Conflicting"):
-                suite.publish(manifest)
-            self.assertEqual(len(calls), 4)
+    def respond(self, request, timeout):
+        self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+        api = f"https://api.github.com/repos/{suite.REPO}/releases"
+        uploads = f"https://uploads.github.com/repos/{suite.REPO}/releases/42/assets?name="
+        method, url = request.get_method(), request.full_url
+        result = self.release
+        if method == "GET" and url == api + "?per_page=100&page=1":
+            result = self.listed
+        elif method == "POST" and url == api:
+            self.writes.append("create")
+            self.assertEqual(request.get_header("Content-type"), "application/json")
+            data = json.loads(request.data)
+            self.assertIs(data["draft"], True)
+            self.assertEqual(data["tag_name"], self.release["tag_name"])
+            self.assertEqual(data["target_commitish"], "123")
+            self.assertIn("Cuero 1.0.0", data["body"])
+            self.release.update(data)
+            # The catalog still does not list this new draft.
+        elif method == "POST" and url.startswith(uploads):
+            name = url.removeprefix(uploads)
+            self.writes.append(name)
+            self.assertEqual(request.get_header("Content-type"), "application/octet-stream")
+            self.assertEqual(request.data, (suite.DIST / name).read_bytes())
+            result = asset(name, request.data)
+            self.release["assets"].append(result)
+        elif method == "GET" and url == api + "/42":
+            if self.reads:
+                result = self.reads.pop(0)
+                if isinstance(result, Exception):
+                    raise result
+        elif method == "PATCH" and url == api + "/42":
+            self.writes.append("publish")
+            self.assertEqual(json.loads(request.data), {"draft": False})
+            self.assertEqual(len(self.release["assets"]), 5)
+            self.release["draft"] = False
+        else:
+            self.fail(f"Unexpected request {method} {url}")
+        return io.BytesIO(json.dumps(result).encode())
+
+    def test_new_draft_uses_creation_response_even_when_list_is_stale(self):
+        suite.publish(self.manifest)
+        self.assertFalse(self.release["draft"])
+        self.assertEqual(self.writes.count("create"), 1)
+        self.assertEqual(self.writes[-1], "publish")
+        self.assertEqual(len(self.writes), 7)
+
+    def test_resume_then_retry_and_repair_without_overwriting(self):
+        self.listed = [self.release]
+        self.release["assets"].append(asset(suite.MANIFEST, (suite.DIST / suite.MANIFEST).read_bytes()))
+        suite.publish(self.manifest)
+        self.assertEqual(self.release["body"], "Existing notes")
+        self.assertNotIn("create", self.writes)
+        self.assertNotIn(suite.MANIFEST, self.writes)
+        self.assertEqual(self.writes[-1], "publish")
+        self.writes.clear()
+        suite.publish(self.manifest)
+        self.assertFalse(self.writes)
+        missing = self.release["assets"].pop()
+        suite.publish(self.manifest)
+        self.assertEqual(self.writes, [missing["name"]])
+        self.release["assets"][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            suite.publish(self.manifest)
+        self.assertEqual(len(self.writes), 1)
+
+    def test_wait_for_uploaded_assets_without_repeating_writes(self):
+        self.reads = [suite.HTTPError("unused", 404, "missing", {}, None), copy.deepcopy(self.release)]
+        suite.publish(self.manifest)
+        self.assertEqual(self.pause.call_count, 2)
+        self.assertEqual(len(self.writes), 7)
+        self.assertFalse(self.release["draft"])
+
+    def test_incomplete_upload_stays_draft(self):
+        self.reads = [copy.deepcopy(self.release)] * 20
+        with self.assertRaisesRegex(ValueError, "suite-2026.12.1"):
+            suite.publish(self.manifest)
+        self.assertTrue(self.release["draft"])
+        self.assertEqual(len(self.writes), 6)
+        self.assertTrue(self.reads)
+
+    def test_ambiguous_drafts_stop_before_upload(self):
+        self.listed = [self.release, dict(self.release, id=43)]
+        with self.assertRaisesRegex(ValueError, "Multiple releases"):
+            suite.publish(self.manifest)
+        self.assertFalse(self.writes)
+
+    def test_forbidden_read_and_uncertain_write_are_not_retried(self):
+        self.http.side_effect = suite.HTTPError("unused", 403, "denied", {}, None)
+        with self.assertRaises(suite.HTTPError):
+            suite.publish(self.manifest)
+        self.http.assert_called_once()
+        self.http.reset_mock()
+        self.http.side_effect = [io.BytesIO(b"[]"), TimeoutError()]
+        with self.assertRaises(TimeoutError):
+            suite.publish(self.manifest)
+        self.assertEqual(self.http.call_count, 2)
+        self.pause.assert_not_called()
+
+    def test_reject_wrong_release_or_prerelease(self):
+        for changes in [{"id": 43}, {"tag_name": "other"}, {"prerelease": True}]:
+            self.reads = [dict(self.release, **changes)]
+            self.release["assets"].clear()
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                suite.publish(self.manifest)
+            self.assertTrue(self.release["draft"])
+            self.pause.assert_not_called()
+
+    def test_incomplete_package_never_contacts_github(self):
+        (suite.DIST / suite.filename(self.manifest, "macos")).unlink()
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            suite.publish(self.manifest)
+        self.http.assert_not_called()
 
 
 class LinuxTests(unittest.TestCase):

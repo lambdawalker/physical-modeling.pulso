@@ -17,6 +17,7 @@ import ssl
 import subprocess
 import time
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import zipapp
 
@@ -57,16 +58,30 @@ def read_url(request, limit=None):
             time.sleep(2 ** (attempt + 1))
 
 
+def release_api(repo, suffix, *, method="GET", body=None):
+    """Retry reads only. A timed-out write might already have succeeded."""
+    upload = isinstance(body, Path)
+    host = "uploads.github.com" if upload else "api.github.com"
+    req = Request(f"https://{host}/repos/{repo}/releases{suffix}", method=method)
+    token = os.environ.get("GH_TOKEN")
+    if token:
+        req.add_unredirected_header("Authorization", "Bearer " + token)
+    if method == "GET":
+        return json.loads(read_url(req))
+    if not token:
+        raise ValueError("GH_TOKEN is required to publish the suite")
+    req.add_header("Content-Type", "application/octet-stream" if upload else "application/json")
+    req.data = body.read_bytes() if upload else json.dumps(body).encode()
+    with urlopen(req, timeout=90) as response:
+        return json.load(response)
+
+
 def releases(repo):
     """Include every page. An API failure is never an empty catalog."""
     result = []
     page = 1
     while True:
-        req = Request(f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}")
-        token = os.environ.get("GH_TOKEN")
-        if token:
-            req.add_header("Authorization", "Bearer " + token)
-        batch = json.loads(read_url(req))
+        batch = release_api(repo, f"?per_page=100&page={page}")
         if not isinstance(batch, list):
             raise ValueError(f"Invalid release list for {repo}")
         result.extend(batch)
@@ -208,6 +223,27 @@ def pending(release, files):
     return [file for name, file in files.items() if name not in existing]
 
 
+def verify_upload(tag, release_id, files):
+    """A new draft or its assets can take a few seconds to appear on reads."""
+    for delay in (0, 1, 2, 4, 8, 16):
+        if delay:
+            time.sleep(delay)
+        try:
+            release = release_api(REPO, f"/{release_id}")
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            reason = "release not visible"
+            continue
+        if release["id"] != release_id or release["tag_name"] != tag or release["prerelease"]:
+            raise ValueError(f"Unexpected release state for {tag} (ID {release_id})")
+        missing = pending(release, files)
+        if not missing:
+            return release
+        reason = "missing " + ", ".join(file.name for file in missing)
+    raise ValueError(f"Could not verify {tag} (ID {release_id}): {reason}")
+
+
 def publish(manifest):
     version = manifest["version"]
     tag = "suite-" + version
@@ -218,30 +254,36 @@ def publish(manifest):
     checksums.write_text("".join(f"{sha(f.read_bytes())}  {name}\n" for name, f in files.items()))
     files[checksums.name] = checksums
     # Only the publication job gets write access. Never execute downloaded installers here.
-    def gh(*args):
-        subprocess.run(["gh", "release", *args, "--repo", REPO], check=True)
-
-    def find():
-        return next((r for r in releases(REPO) if r["tag_name"] == tag), None)
-
-    release = find()
-    if release is None:
+    matches = [r for r in releases(REPO) if r["tag_name"] == tag]
+    if len(matches) > 1:
+        raise ValueError(f"Multiple releases found for {tag}")
+    if matches:
+        release = matches[0]
+    else:
         notes = [f"- {p['name']} {p['version']}" for p in manifest["instruments"]]
-        gh("create", tag, "--draft", "--target", os.environ["GITHUB_SHA"],
-           "--title", "Pulso Suite " + version, "--notes",
-           "Offline installers for Windows x64, universal macOS and Debian/Ubuntu amd64. "
-           "Windows is unsigned. macOS is ad hoc signed and unnotarized.\n\n"
-           + "\n".join(notes) + f"\n\n[Installation guide](https://github.com/{REPO}/blob/{tag}/docs/suite.md)")
-        release = find()
-    if not release or release["prerelease"]:
-        raise ValueError("Unexpected suite release state")
-    missing = pending(release, files)
-    if missing:
-        gh("upload", tag, *missing)
-    if pending(find(), files):
-        raise ValueError("Incomplete upload")
+        # Use the creation response directly. The release list can still be stale.
+        release = release_api(REPO, "", method="POST", body={
+            "tag_name": tag, "draft": True, "target_commitish": os.environ["GITHUB_SHA"],
+            "name": "Pulso Suite " + version,
+            "body": "Offline installers for Windows x64, universal macOS and Debian/Ubuntu amd64. "
+                    "Windows is unsigned. macOS is ad hoc signed and unnotarized.\n\n"
+                    + "\n".join(notes)
+                    + f"\n\n[Installation guide](https://github.com/{REPO}/blob/{tag}/docs/suite.md)",
+        })
+    if release["tag_name"] != tag or release["prerelease"] or (not matches and not release["draft"]):
+        raise ValueError(f"Unexpected release state for {tag}")
+    release_id = release["id"]
+    print(f"Checking {tag} (ID {release_id})", flush=True)
+    for file in pending(release, files):
+        query = urlencode({"name": file.name})
+        release_api(REPO, f"/{release_id}/assets?{query}", method="POST", body=file)
+    release = verify_upload(tag, release_id, files)
     if release["draft"]:
-        gh("edit", tag, "--draft=false")
+        release = release_api(REPO, f"/{release_id}", method="PATCH", body={"draft": False})
+        if (release["draft"] or release["prerelease"] or release["tag_name"] != tag
+                or release["id"] != release_id):
+            raise ValueError(f"Failed to publish {tag} (ID {release_id})")
+    print(f"https://github.com/{REPO}/releases/tag/{tag}")
 
 
 def main():
