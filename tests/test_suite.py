@@ -81,6 +81,16 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 suite.plan(batch, old, "2026.12", "a")
 
+    def test_transient_download_retries_and_permanent_failure(self):
+        with patch.object(suite.time, "sleep") as pause, patch.object(suite, "urlopen") as read:
+            read.side_effect = [suite.URLError(TimeoutError()), io.BytesIO(b"recovered")]
+            self.assertEqual(suite.read_url("unused"), b"recovered")
+            pause.assert_called_once()
+            read.side_effect = suite.HTTPError("unused", 404, "missing", {}, None)
+            with self.assertRaises(suite.HTTPError):
+                suite.read_url("unused")
+            self.assertEqual(read.call_count, 3)
+
     def test_checksum_mismatch(self):
         item = product("1.0.0")
         with patch.object(suite, "download", return_value=b"bad checksum") as get:

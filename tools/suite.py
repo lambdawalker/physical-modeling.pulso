@@ -3,11 +3,15 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+from http.client import IncompleteRead
 import json
 import os
 from pathlib import Path
 import re
+import ssl
 import subprocess
+import time
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 import zipapp
 
@@ -33,6 +37,21 @@ def numbers(version):
     return tuple(map(int, version.split(".")))
 
 
+def read_url(request, limit=None):
+    """Retry transient reads only. Verification happens outside the retry loop."""
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=30) as response:
+                return response.read(limit)
+        except (HTTPError, URLError, ConnectionError, TimeoutError, IncompleteRead) as error:
+            if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if attempt == 2 or isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError):
+                raise
+            print(f"Transient download failure ({type(error).__name__}), retrying", flush=True)
+            time.sleep(2 ** (attempt + 1))
+
+
 def releases(repo):
     """Include every page. An API failure is never an empty catalog."""
     result = []
@@ -42,8 +61,7 @@ def releases(repo):
         token = os.environ.get("GH_TOKEN")
         if token:
             req.add_header("Authorization", "Bearer " + token)
-        with urlopen(req, timeout=45) as response:
-            batch = json.load(response)
+        batch = json.loads(read_url(req))
         if not isinstance(batch, list):
             raise ValueError(f"Invalid release list for {repo}")
         result.extend(batch)
@@ -65,8 +83,7 @@ def metadata(release, name):
 def download(repo, tag, asset):
     # Release assets are public. Never forward an API credential to a CDN.
     url = f"https://github.com/{repo}/releases/download/{tag}/{asset['file']}"
-    with urlopen(url, timeout=90) as response:
-        data = response.read(asset["size"] + 1)
+    data = read_url(url, asset["size"] + 1)
     if len(data) != asset["size"] or sha(data) != asset["sha256"]:
         raise ValueError("Digest or size mismatch for " + url)
     return data
