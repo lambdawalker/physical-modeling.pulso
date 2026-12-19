@@ -24,7 +24,7 @@ Shared stage, free placement, shared mics, bleed and room geometry start on. Ens
 
 The monitor is always stereo. **Export WAV** defaults to One mix with both room pickups included. Turn on Multichannel to unlock two more routes. By instrument sums A and B into one mono channel per instrument and groups the room and overhead mics into a single Stage channel. By mic preserves each active mono pickup. The channel legend shows the exact interleaved order. WAV export uses 16 bit PCM at 48 kHz with one common safety attenuation across channels. In REAPER import the file and explode the multichannel item to mono items if separate tracks are needed.
 
-The plug-ins themselves use stereo pairs. On a Multi instance choose **Model + I/O → Outputs** and click the current route. Keep One mix to send everything to the first pair. For grouped or separate mic returns, connect the Room pair as well. Inactive buses remain silent. Previous project layouts can be recovered with By instrument. See the [per-instrument control and bus guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/bae2f94de1e07d643bd9c2408ab6ec8517ee1a11/docs/Modeling.md).
+The plug-ins themselves use stereo pairs. On a Multi instance choose **Model + I/O → Outputs** and click the current route. Keep One mix to send everything to the first pair. For grouped or separate mic returns, connect the Room pair as well. Inactive buses remain silent. Previous project layouts can be recovered with By instrument. See the [per-instrument control and bus guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
 
 ## Compare and listen
 

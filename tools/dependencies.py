@@ -14,16 +14,18 @@ LOCK = "dependencies.json"
 WORKFLOW = ".github/workflows/release.yml"
 CALLER = OWNER + "/" + PROJECTS["Common"] + "/.github/workflows/build-vst.yml@"
 SEMVER = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
-# Historical releases predate library tags. Never treat these suggestions as
-# actual tags in a release check, an upgrade proposal or a suite snapshot.
+# Historical revisions and the first coordinated library release. These exact
+# pairs can be staged before tagging. Release checks still require live tags.
 BASELINES = {
     "common": {
         "1.0.0": "a01391b1c4d97d00c44a41f5ddcd12028b552666",
         "1.1.0": "e5dc8e7bfef94a0f2e9fe311969d0f9283dc164f",
+        "1.2.0": "0aca614f80cff1e8d0ef3df60930ab6a4f71e07e",
     },
     "art": {
         "1.0.0": "5c77963632bfb932cb47a46a8427b4f267616af8",
         "1.1.0": "bf2be3533700ec0c02fe5fc92a7d1429d90b154c",
+        "1.2.0": "d7f8c6e11dd16a2756ce965239873ba637baaf6a",
     },
 }
 

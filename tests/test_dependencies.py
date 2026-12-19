@@ -131,6 +131,23 @@ class Dependencies(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "original Pulso pin"):
                 deps.catalog()
 
+    def test_modeling_release_can_be_tagged_after_the_instruments_are_pinned(self):
+        pending = {lib: {} for lib in deps.LIBRARIES}
+        for lib in deps.LIBRARIES:
+            sha = deps.BASELINES[lib]["1.2.0"]
+            git(self.folder, "update-index", "--cacheinfo", "160000", sha, deps.module(lib))
+        with contextlib.redirect_stderr(io.StringIO()):
+            lock = deps.sync(self.folder, pending)
+        self.assertTrue(all(item["version"] == "1.2.0" for item in lock.values()))
+        for lib in deps.LIBRARIES:
+            with self.assertRaisesRegex(ValueError, "Release requires"):
+                deps.check(self.folder, pending, release=True)
+            pending[lib]["1.2.0"] = lock[lib]["commit"]
+        self.assertEqual(deps.check(self.folder, pending, release=True), lock)
+        pending["art"]["1.2.0"] = D
+        with self.assertRaisesRegex(ValueError, "does not resolve"):
+            deps.check(self.folder, pending, release=True)
+
     def test_no_downgrade_or_development_replacement(self):
         newer = bot.upgrade(self.lock, self.tags)
         self.assertEqual(bot.upgrade(newer, self.tags), newer)

@@ -32,9 +32,20 @@ git -C Cuero submodule update --init -- Source/vendor/pulso/common Source/vendor
 
 The explicit flags take full 40-character commit IDs. When changing only one library, omit the other flag to keep its existing pin. Stable pins are checked against their published tags. A new commit must exist in the matching submodule. The tool verifies both IDs before staging any changes, updates the build workflow to the Common commit and writes the manifest. It leaves the submodule working directories alone. Run the final update command in a clean checkout before building. On `check` the same flags assert expected revisions without modifying files.
 
-## Start from existing releases
+## Tag the modeling release
 
-The initial tags name four existing revisions. They require no changes to previously released binaries. In each library run the manual tag workflow on main once per row, with the tag and full commit ID. Start with v1.0.0.
+Tag Common and Art first, using the exact commits in this table. Both contain `VERSION` set to 1.2.0. The library workflows accept the matching tag on those revisions. Then tag the Pulso workspace at `v1.0.0` and the instruments at their respective `VERSION` revisions. The Pulso workspace version is independent of the installer.
+
+| Library | Tag | Required revision |
+| --- | --- | --- |
+| Common | v1.2.0 | 0aca614f80cff1e8d0ef3df60930ab6a4f71e07e |
+| Art | v1.2.0 | d7f8c6e11dd16a2756ce965239873ba637baaf6a |
+
+The seven manifests already name those revisions. Until both tags exist, ordinary builds accept the planned pins and release builds are blocked. Once both tags resolve correctly, the same instrument commits pass the release check. No manifest rewrite is needed. Use `pin` for subsequent development by commit.
+
+## Historical tags
+
+These four tag names are reserved for earlier releases. Backfilling them is optional for the modeling release. If backfilling, use the manual tag workflow with the exact historical commit ID.
 
 | Library | Tag | Target commit |
 | --- | --- | --- |
@@ -64,7 +75,7 @@ python3 Pulso/tools/dependencies.py check Cuero
 python3 Pulso/tools/dependencies.py check Cuero --release
 ```
 
-Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check accepts a null version and warns only about a provisional historical label. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
+Sync reads the staged gitlinks, writes the manifest and aligns the reusable Common workflow. It leaves your working submodule directories alone. An untagged development commit gets a null version unless it is one of the reserved initial revisions. A normal check accepts a null version and warns about a reserved label until it is published. A release check requires both stable tags to resolve to the exact commits. A mismatched manifest, submodule address or workflow pin fails either check. Repeat sync after tagging a development commit.
 
 ## Propose updates
 
