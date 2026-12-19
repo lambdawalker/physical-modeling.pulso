@@ -38,7 +38,7 @@ Linux stages the required sources, dependencies, generated font and checker in `
 
 - **Workflow artifacts** are available from the successful run. Direct testers to `<slug>-packages` and `<slug>-macos-installer`. Keep `native-inputs` for the build jobs.
 - **GitHub Releases** use the product's version-tag job. Check asset names and checksums. Preserve existing assets with different digests. Follow the user's requested scope for pushes, tags, installs and publication.
-- **GitHub Pages** has its own workflow and settings. A guide that compiles example audio needs its pinned DSP dependencies, as in [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/.github/workflows/pages.yml). Verify deployment separately from guide generation.
+- **GitHub Pages** uses a [shared guide builder](../docs/pages.md) and an independent workflow in each repository. A guide that compiles example audio needs its pinned DSP dependencies, as in [Madera](https://github.com/lambdawalker/physical-modeling.pulso.clave/blob/main/.github/workflows/pages.yml). Verify deployment separately from guide generation.
 
 ## Deliver to a player
 

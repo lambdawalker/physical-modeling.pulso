@@ -2,7 +2,11 @@
 
 Pulso is a family of physically modeled percussion instruments. **Start with what the player can change.** Strike the broad face of a cowbell, repeat on the bend, then close your hand to damp the ring. Shake a maraca and let the grains settle. Drag a scraper across a güiro, reverse direction and stop. Each instrument turns those actions into sound in real time.
 
-[How Pulso models a gesture](docs/modeling.md) compares a strike on Foundry, grain impacts in Semilla and the path of the scraper in Surco. It also outlines [two experiments for more expressive motion](docs/modeling.md#shakers-and-scrapers).
+[How Pulso models a gesture](docs/modeling.md) compares a strike on Foundry, grain impacts in Semilla and the path of the scraper in Surco. Try [Inertia and Surface](docs/modeling.md#shakers-and-scrapers) to hear how braking a shaker or leaning a rake changes a phrase.
+
+[Browse the Pulso website](https://lambdawalker.github.io/physical-modeling.pulso/) · [Build the guides](docs/pages.md)
+
+[Find all 31 roadmap features](docs/roadmap.md) by control, instrument and availability. For individual mic returns, see the [Multi routing table](docs/instruments.md#route-the-microphones).
 
 [Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Set up a workspace](docs/workspace.md) · [Pin development commits](docs/dependencies.md#develop-without-tags) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
@@ -30,7 +34,7 @@ See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI m
 
 | Repository | Responsibility |
 | --- | --- |
-| [Pulso](AGENTS.md) | Suite installers and releases, global documentation, agent workflows, engineering examples, templates and workspace checks |
+| [Pulso](AGENTS.md) | Escenario, the modeling lab, suite installers and releases, global documentation, agent workflows, engineering examples, templates and workspace checks |
 | [Common](https://github.com/lambdawalker/physical-modeling.pulso.common) | Reusable audio, MIDI and UI code, strike physics, portable tools and the shared build workflow |
 | [Art](https://github.com/lambdawalker/physical-modeling.pulso.art) | Procedural 3D geometry, motion, picking regions and model tests |
 | The seven instrument repositories | Instrument physics, controls, interaction, compatibility, demos, packages and acceptance tests |

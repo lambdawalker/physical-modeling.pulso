@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+  --bg: #15191e;
+  --text: #f4f1ea;
+  --quiet: #b5c2c9;
+  --line: #384048;
+  --mint: #60e2ce;
+  --gold: #ffbf77;
+  --panel: #1c2229;
+  font: 17px/1.6 system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  scroll-padding-top: 1.5rem;
+}
+* {box-sizing: border-box}
+body, h1, h2, h3, p, dd {margin: 0}
+header {border-bottom: 1px solid var(--line)}
+nav, main, footer {width: min(1140px, 90%); margin: auto}
+nav, footer, .listen, .buttons, .links, .keys, .switch {display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap}
+nav {min-height: 78px; font-size: .9rem}
+a {color: var(--mint); text-underline-offset: 4px}
+nav a, .links a, .buttons a, .gallery a, footer a {text-decoration: none}
+a:hover {color: white; text-decoration: underline}
+a:focus-visible, button:focus-visible, audio:focus-visible {outline: 3px solid var(--gold); outline-offset: 5px}
+.skip {position: absolute; top: -5rem; background: var(--bg); padding: .6rem}
+.skip:focus {top: 0}
+.brand {display: flex; align-items: center; gap: .53rem; margin-right: auto; font-weight: 750; letter-spacing: -.04em; font-size: 1.46rem}
+nav a, .brand, .gallery strong {color: var(--text)}
+.brand svg {width: 32px; color: var(--mint)}
+.git {padding-left: 1.4rem; border-left: 1px solid var(--line); color: var(--quiet)}
+small {display: block; color: var(--gold); text-transform: uppercase; font: 650 .77rem/1.5 ui-monospace, monospace; letter-spacing: .105em}
+p, dd {color: var(--quiet); max-width: 68ch}
+p + p, .exercise>a {margin-top: 1em}
+h1, h2, h3 {line-height: 1.09; text-wrap: balance; letter-spacing: -.042em}
+h1 {font-size: clamp(3.65rem,7.6vw,6.4rem); margin: .15em 0 .24em; letter-spacing: -.073em}
+h2 {font-size: clamp(1.9rem,4vw,3.1rem); margin: .36em 0 .61em}
+h3 {font-size: 1.31rem; margin: .3em 0 .58em; letter-spacing: -.025em}
+img {display: block; max-width: 100%; height: auto}
+section {padding: clamp(2.8rem,6vw,5.1rem) 0; border-bottom: 1px solid var(--line)}
+.hero, .split {display: grid; grid-template-columns: 1fr 1.12fr; align-items: center; gap: 6%}
+.hero {padding-block: clamp(2.8rem,6vw,5.5rem); border: 0}
+.hero p, .lead {font-size: 1.12rem}
+.hero p {max-width: 43ch}
+.visual img {width: 100%; object-fit: contain}
+.buttons {gap: 1.4rem; margin-top: 1.65rem}
+.buttons a, .links a {font-weight: 650; font-size: .92rem}
+.buttons a:first-child {background: var(--mint); color: #0e2222; padding: .75rem 1.08rem; border-radius: .45rem}
+.buttons a[href^="#"] span {display: none}
+.buttons a:first-child:hover {background: #b4fff0}
+.listen {background: var(--panel); border-block: 1px solid var(--line); padding: 1.5rem; justify-content: space-between}
+.listen h3 {margin-bottom: 0}
+audio {flex: 1; min-width: 230px; max-width: 450px; height: 44px}
+.hero + section {border-top: 1px solid var(--line)}
+.gallery, .steps {display: grid; gap: 1.3rem; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 2rem}
+.gallery a {border: 1px solid var(--line); border-radius: 13px; padding: 1.15rem}
+.gallery a:hover {border-color: var(--mint); text-decoration: none}
+.gallery img {width: 100%}
+.gallery p {display: flex; align-items: center; justify-content: space-between; font-size: 1.38rem; padding-top: .7rem; letter-spacing: -.035em}
+.gallery span {color: var(--mint)}
+.gallery small {color: var(--quiet); font-size: .72rem}
+article {padding: 1.25rem 0 0; border-top: 2px solid var(--mint)}
+article:nth-child(2) {border-color: var(--gold)}
+article:nth-child(3) {border-color: #b6adf9}
+.keys {gap: .4rem; margin-bottom: 1.3rem}
+kbd {padding: .28rem; min-width: 2.13rem; background: #efe9d8; color: #232427; text-align: center; border-radius: 5px; border-bottom: 4px solid var(--mint); font: 700 1.05rem/1.42 monospace}
+.shot img {border-radius: .6rem; border: 1px solid var(--line)}
+.exercise>a {display: inline-block}
+dl {display: grid; grid-template-columns: 25% 1fr; margin: 2rem 0 0}
+dt, dd, th, td {text-align: left; padding: 1.1rem .4rem; border-top: 1px solid var(--line)}
+dt {color: var(--mint); font-weight: 650}
+.links {margin-top: 1rem}
+.listen .links {margin-top: 0; gap: 1rem}
+footer {padding: 2rem 0 3rem; justify-content: space-between; color: var(--quiet); font-size: .85rem}
+[hidden] {display: none!important}
+.switch {margin-block: 1.4rem; gap: .55rem}
+button {font: inherit; color: inherit; background: var(--panel); padding: .46rem .84rem; border-radius: .5rem; border: 1px solid var(--line); cursor: pointer}
+button[aria-pressed="true"] {color: var(--mint); border-color: currentColor}
+.scroll {overflow: auto; margin-block: 1.3rem}
+table {border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums}
+#polar {width: min(100%,370px); justify-self: center}
+.scope {height: 275px; display: flex; align-items: center; gap: 4px; background: repeating-linear-gradient(transparent 0 44px,#252e34 44px 45px)}
+.scope b {flex: 1; height: 8%; border-radius: 4px; background: var(--mint)}
+.scope b:nth-child(7n+3) {height: 54%; background: var(--gold)}
+.scope b:nth-child(5n) {height: 75%}
+.scope b:nth-child(3n+2) {height: 30%}
+.scope b:nth-child(11n+2) {height: 97%; background: var(--gold)}
+@media(max-width: 930px) {
+  .gallery {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .listen .links {width: 100%}
+}
+@media(max-width: 760px) {
+  :root {font-size: 16px}
+  nav {padding-block: .85rem; gap: .95rem; min-height: auto}
+  .brand {width: 100%}
+  .git {margin-left: auto; padding: 0; border: 0}
+  .split,.hero,.steps {grid-template-columns: minmax(0,1fr); gap: 1.8rem}
+  .hero {padding-bottom: 1.8rem}
+  .visual img {max-height: 250px}
+  .buttons, .links {gap: 1.05rem}
+  .listen {padding: 1rem; gap: 1rem}
+  audio {min-width: 100%}
+  .keys {gap: .25rem}
+  kbd {min-width: 1.86rem}
+  .scope {height: 150px}
+  dl {grid-template-columns: 1fr}
+  dt {padding-bottom: .5rem}
+  dd {padding-top: 0; border: 0}
+  .gallery a {padding: .75rem}
+  .gallery p {font-size: 1.14rem}
+  .gallery {gap: .7rem}
+  th,td {padding: .8rem .3rem}
+}
+@media(max-width: 400px) {
+  nav {font-size: .81rem; gap: .65rem}
+  .gallery {grid-template-columns: 1fr}
+  .buttons a {font-size: .85rem}
+}

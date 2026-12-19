@@ -4,7 +4,7 @@ Escenario is an offline mixer for a Pulso performance. Each instrument starts wi
 
 ## Build and listen
 
-Use the [sibling workspace layout](workspace.md) with the seven modeling branches and their pinned submodules checked out. The build needs a C++20 compiler and `uv` on Linux. Run from the Pulso checkout.
+Use the [sibling workspace layout](workspace.md) with the seven current instrument checkouts and their pinned submodules initialized. Run `uv run tools/workspace.py check` from Pulso first. The [feature guide](roadmap.md) lists the source versions. Escenario is built separately from the suite installer. The build needs a C++20 compiler and `uv` on Linux. Run from the Pulso checkout.
 
 ```sh
 uv run tools/escenario/build.py -o Escenario.html
@@ -20,11 +20,17 @@ Open the generated page in a recent desktop browser. The build compiles the seve
 
 Shared stage, free placement, shared mics, bleed and room geometry start on. Ensemble resonance and pickup visualization start off. The mixer uses fractional propagation delays, distance loss, first-order mic directivity and six image sources with material-dependent reflection and high-frequency loss. Ensemble resonance uses a one-way resonator driven by the other parts. Grains and ridges can excite a drum but are never excited as autonomous gestures. These are simplified acoustic models. The room model does not solve diffraction or a diffuse late field.
 
+## Try a two-mic comparison
+
+The page starts with Cuero, Foundry and Semilla. Select Cuero’s A mic and use **Solo selection**. Play with **Bleed** on, then off. Leave all three parts active during the comparison. Select a shared mic instead to hear why turning Bleed off does not isolate the entire room.
+
+Select Cuero’s B mic, turn on **Active** and compare its sound with A. **3D pickup patterns** shows where each microphone is most sensitive. To compare a real take, choose Cuero itself, load a stem and set **Start** to the same offset as your reference. **Restore** brings back the embedded take.
+
 ## Export to the DAW
 
 The monitor is always stereo. **Export WAV** defaults to One mix with both room pickups included. Turn on Multichannel to unlock two more routes. By instrument sums A and B into one mono channel per instrument and groups the room and overhead mics into a single Stage channel. By mic preserves each active mono pickup. The channel legend shows the exact interleaved order. WAV export uses 16 bit PCM at 48 kHz with one common safety attenuation across channels. In REAPER import the file and explode the multichannel item to mono items if separate tracks are needed.
 
-The plug-ins themselves use stereo pairs. On a Multi instance choose **Model + I/O → Outputs** and click the current route. Keep One mix to send everything to the first pair. For grouped or separate mic returns, connect the Room pair as well. Inactive buses remain silent. Previous project layouts can be recovered with By instrument. See the [per-instrument control and bus guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/0aca614f80cff1e8d0ef3df60930ab6a4f71e07e/docs/Modeling.md).
+The plug-ins themselves use stereo pairs. On a Multi instance choose **Model + I/O → Outputs** and click the current route. Keep One mix to send everything to the first pair. For grouped or separate mic returns, connect the Room pair as well. Inactive buses remain silent. Previous project layouts can be recovered with By instrument. See the [plug-in pair map](instruments.md#route-the-microphones).
 
 ## Compare and listen
 
@@ -43,5 +49,7 @@ uv run tools/escenario/build.py --baseline my-baseline.json
 uv run tools/escenario/build.py --check my-baseline.json --tolerance 1.0
 node tools/escenario/test.js
 ```
+
+The native render plays MIDI 60 on Foundry and Madera and 36 elsewhere. Attacks at 0, 87.5 and 500 ms use velocities 106, 70 and 106. The split checks enable B and verify energy reaches the added pairs only in By mic. Baselines measure the first stereo pair folded to mono from One mix. They do not compare every stem or the browser room simulation.
 
 The native check compares 50 ms windows of RMS, successive-sample difference energy and peak level. The reporting floor is approximately −70 dBFS. It exits unsuccessfully when a difference exceeds tolerance or the native routes fail. A baseline path is never overwritten. The optional Node test exercises the stage routing and acoustics, a synthetic 440 Hz decay and blind level matching. Keep generated performances and personal baselines outside source control.
