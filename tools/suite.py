@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 """Resolve published Pulso packages once, then build and publish offline installers."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor

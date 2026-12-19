@@ -24,22 +24,22 @@ If starting an agent inside a sibling instrument, point it at `../Pulso/AGENTS.m
 
 ## Work on one instrument
 
-Run from the parent in the diagram. When only the conga product and this repository are wanted, clone the guides once, then ask the [workspace script](../tools/workspace.py) for Cuero.
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run from the parent in the diagram. When only the conga product and this repository are wanted, clone the guides once, then ask the [workspace script](../tools/workspace.py) for Cuero.
 
 ```bash
 git clone --recurse-submodules https://github.com/lambdawalker/physical-modeling.pulso.git Pulso
-python3 Pulso/tools/workspace.py clone Cuero
-python3 Pulso/tools/workspace.py check Cuero
+uv run Pulso/tools/workspace.py clone Cuero
+uv run Pulso/tools/workspace.py check Cuero
 ```
 
-For SSH use `git clone git@github.com:lambdawalker/physical-modeling.pulso.git Pulso` and `python3 Pulso/tools/workspace.py clone --ssh`. With no product names, the script considers all eight sibling repositories. Use `clone Common Art` to add just the shared development checkouts. The tool keeps each product's history and uses shallow submodules to limit repeated SDK downloads. Only clone sources you trust.
+For SSH use `git clone git@github.com:lambdawalker/physical-modeling.pulso.git Pulso` and `uv run Pulso/tools/workspace.py clone --ssh`. With no product names, the script considers all eight sibling repositories. Use `clone Common Art` to add just the shared development checkouts. The tool keeps each product's history and uses shallow submodules to limit repeated SDK downloads. Only clone sources you trust.
 
 | Command from the documentation checkout | Behavior |
 | --- | --- |
-| `python3 tools/workspace.py status` | Read-only local inventory. Reports revisions, versions where present, missing checkouts, remotes, modified trees and submodule issues. |
-| `python3 tools/workspace.py check Foundry Cuero` | Inspect selected checkouts. Return a failing status for missing projects, unexpected origins, uninitialized or mismatched submodules and a Common workflow mismatch. Local changes are reported separately. |
-| `python3 tools/workspace.py clone Dueto` | Clone only missing projects beside this checkout. Leave existing paths untouched. No pulls, branch changes, installs, builds or pushes. |
-| `python3 tools/check_docs.py --sources` | Verify documentation links, including referenced Git objects in all sibling histories. Use full product histories for pinned studies. |
+| `uv run tools/workspace.py status` | Read-only local inventory. Reports revisions, versions where present, missing checkouts, remotes, modified trees and submodule issues. |
+| `uv run tools/workspace.py check Foundry Cuero` | Inspect selected checkouts. Return a failing status for missing projects, unexpected origins, uninitialized or mismatched submodules and a Common workflow mismatch. Local changes are reported separately. |
+| `uv run tools/workspace.py clone Dueto` | Clone only missing projects beside this checkout. Leave existing paths untouched. No pulls, branch changes, installs, builds or pushes. |
+| `uv run tools/check_docs.py --sources` | Verify documentation links, including referenced Git objects in all sibling histories. Use full product histories for pinned studies. |
 
 For an existing product, review `git status` and `git submodule status --recursive` from that product before updating dependencies. Use `git submodule update --init --recursive` to restore the revisions recorded in the product after a pull. A missing directory marked with a minus needs initialization. A plus indicates a different checked-out revision. Inspect local work before changing it.
 
@@ -57,9 +57,11 @@ Keep personal fork origins when working in a fork. The canonical-origin check de
 
 ## Change a shared library
 
+See [library version tags and update PRs](dependencies.md) for release pins, manifest generation and the live dependency matrix.
+
 1. Reproduce in a consumer at its existing revision. Decide whether the behavior is shared. Keep single-instrument tuning, UI decisions and tests with the product.
 2. Work in the sibling [Common](../agents/common.md) or [Art](../agents/art.md) checkout. Run the relevant library tests. In a disposable product checkout try the candidate commit in the corresponding submodule and verify the actual consumer.
-3. Before publishing a consumer, ensure the library revision is available from its configured source. Stage the updated Git link in each intended product. For Common, stage the same full SHA in `.github/workflows/release.yml`. For Art, only its own reference changes.
+3. Before publishing a consumer, ensure the library revision is available from its configured source. Stage the updated Git link in each intended product. For a development revision run [the commit pin command](dependencies.md#develop-without-tags) and stage the updated manifest and workflow. The reusable workflow always points to the Common gitlink.
 4. Check the staged change with the [workflow comparison](../agents/release.md) and inspect `git diff --cached --submodule=log` in the product. Validate from a clean recursive checkout. Check the results of each targeted platform.
 
-For example, run `python3 tools/workspace.py check Chispa` to check the timbales pins. Its [Makefile](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Makefile) uses Common’s build rules and its [adapter](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Art.hpp) includes [the model in Art](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/timbales.hpp). Verify the result with [Chispa’s build instructions](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#build-from-source).
+For example, run `uv run tools/workspace.py check Chispa` to check the timbales pins. Its [Makefile](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Makefile) uses Common’s build rules and its [adapter](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/Source/Art.hpp) includes [the model in Art](https://github.com/lambdawalker/physical-modeling.pulso.art/blob/main/include/pulso/art/timbales.hpp). Verify the result with [Chispa’s build instructions](https://github.com/lambdawalker/physical-modeling.pulso.timbales/blob/main/README.md#build-from-source).

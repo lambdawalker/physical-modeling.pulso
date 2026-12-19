@@ -28,12 +28,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.6'
+          enable-cache: false
       - name: Resolve stable releases and compare with last published inventory
         id: inventory
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/suite.py plan
-      - run: python3 -m unittest discover -s tests
+        run: uv run tools/suite.py plan
+      - run: uv run -m unittest discover -s tests
         if: steps.inventory.outputs.changed == 'true' || github.event_name != 'schedule'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: steps.inventory.outputs.changed == 'true' || github.event_name != 'schedule'
@@ -61,12 +66,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.6'
+          enable-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: suite-manifest
           path: build
       - name: Collect verified native installers and assemble suite
-        run: python3 tools/suite.py ${{ matrix.platform }}
+        run: uv run tools/suite.py ${{ matrix.platform }}
       - name: Prepare Debian desktop runtime dependencies on test runner
         if: matrix.platform == 'linux'
         run: |
@@ -81,7 +91,7 @@ jobs:
           path: build/common
           persist-credentials: false
       - name: Exercise selection, upgrade, repair, VST3 loading and audio
-        run: python3 tools/smoke_suite.py
+        run: uv run tools/smoke_suite.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: suite-${{ matrix.platform }}
@@ -102,6 +112,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.6'
+          enable-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: suite-*
@@ -110,4 +125,4 @@ jobs:
       - name: Verify draft assets and publish a complete suite release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/suite.py publish
+        run: uv run tools/suite.py publish

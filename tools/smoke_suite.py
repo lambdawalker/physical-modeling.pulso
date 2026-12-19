@@ -1,3 +1,8 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 """Exercise the final installer on disposable GitHub-hosted runners only."""
 import json
 import os

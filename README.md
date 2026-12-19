@@ -4,7 +4,7 @@ Pulso is a family of physically modeled percussion instruments. **Start with wha
 
 [How Pulso models a gesture](docs/modeling.md) compares a strike on Foundry, grain impacts in Semilla and the path of the scraper in Surco. It also outlines [two experiments for more expressive motion](docs/modeling.md#shakers-and-scrapers).
 
-[Play the instruments](docs/instruments.md) · [Set up a workspace](docs/workspace.md) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
+[Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Set up a workspace](docs/workspace.md) · [Pin development commits](docs/dependencies.md#develop-without-tags) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
 ## Install Pulso Suite
 
@@ -37,17 +37,21 @@ See [instrument notes and downloads](docs/instruments.md) for the numeric MIDI m
 
 ## Set up a development workspace
 
-For a new workspace, run these commands from the directory where the independent repositories should sit. The inner `Pulso/` is this documentation repository. The outer directory can have any name.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. For a new workspace, run these commands from the directory where the independent repositories should sit. The inner `Pulso/` is this documentation repository. The outer directory can have any name.
 
 ```bash
 mkdir -p ~/music/Pulso
 cd ~/music/Pulso
 git clone https://github.com/lambdawalker/physical-modeling.pulso.git Pulso
-python3 Pulso/tools/workspace.py clone
-python3 Pulso/tools/workspace.py check
+uv run Pulso/tools/workspace.py clone
+uv run Pulso/tools/workspace.py check
 ```
 
-Already have the repositories? Run `python3 Pulso/tools/workspace.py status` from their parent. You can also clone a [single instrument](docs/workspace.md#work-on-one-instrument). The tool uses Python 3.10+ and Git. It leaves existing checkouts in place.
+Already have the repositories? Run `uv run Pulso/tools/workspace.py status` from their parent. You can also clone a [single instrument](docs/workspace.md#work-on-one-instrument). Each tool declares its Python version and dependencies inline. uv selects a compatible interpreter without requiring a manual virtual environment. It leaves existing checkouts in place.
+
+## Release all VSTs
+
+From this repository, run `uv run tools/release_vsts.py` to preview the seven instruments. Run `uv run tools/release_vsts.py --apply` to publish the missing versions. The script prompts for a GitHub token or uses `GH_TOKEN` or `GITHUB_TOKEN`. It skips existing tag and release pairs. See [token permissions and recovery](docs/dependencies.md#release-all-vsts).
 
 ## Work with an agent
 

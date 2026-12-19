@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulso · Escenario</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1419;color:#e8eeea;font:15px/1.5 system-ui,sans-serif;--amber:#ffb568;--sea:#61e1c6;--line:#33444b}main{max-width:1440px;padding:0 3vw 30px;margin:auto}header,.row,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:19px 0 23px}header strong{letter-spacing:4px;color:var(--sea);font-size:16px}h1{font-size:23px;letter-spacing:-.6px;font-weight:550;margin:0 14px 0 0}header small{margin-left:auto}small,p,summary,.hint{color:#a0b6bc}small,.hint,label{font-size:13px}p,h3{margin:6px 0 12px}h2{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--sea);font-weight:600;margin:0 0 12px}button,input,select,.file{border:1px solid #3f545c;border-radius:6px;padding:9px 13px;background:#23323b;font:inherit;color:inherit;min-width:0;max-width:100%}button,.file,select,summary{cursor:pointer;font-weight:550;font-size:14px}button:hover,select:hover,.file:hover{border-color:var(--sea)}button:disabled{opacity:.45;cursor:default}input[type=checkbox]{accent-color:var(--sea);width:16px;height:16px;vertical-align:middle;margin:2px 6px 3px 0}input[type=number]{width:100%;padding:7px 6px;margin-top:5px}button.on,.primary{color:#091c20;background:var(--sea);border-color:transparent}nav{gap:3px}nav button{background:transparent;border-color:transparent}#status{color:var(--amber);font-size:14px}article,aside,.well{background:#162128;border:1px solid #2c3c45;border-radius:12px;overflow:hidden}aside,.pad,.well{padding:18px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:15px}.row{margin:10px 0}.half{display:grid;grid-template-columns:1fr 1fr;gap:12px}.numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}.numbers label{color:#bfd0d4}.pad{border-top:1px solid var(--line)}.rule{border-top:1px solid var(--line);padding-top:16px;margin-top:17px}canvas{display:block;width:100%;background:#0e181f}#scene{height:clamp(330px,36vw,510px);touch-action:none;cursor:grab}.hint{margin:0;padding:10px 18px;background:#101b21}footer{margin-top:16px}#pick{width:100%}.file input{display:none}#bands{max-width:100%;overflow-wrap:anywhere}#ab{font-variant-numeric:tabular-nums}b{color:var(--amber)}[hidden]{display:none!important}@media(max-width:900px){.layout{grid-template-columns:1fr}header small{display:none}}@media(max-width:650px){.half{grid-template-columns:1fr}.pad,.well,aside{padding:13px}#scene{height:320px}}
+</style>
+<main>
+<header><strong>PULSO</strong><h1>Escenario</h1><nav><button id="stageTab" class="on">Stage</button><button id="labTab">Modeling lab</button></nav><small>OFFLINE &nbsp; / &nbsp; 48 kHz</small><button id="stop">■ &nbsp; Stop</button></header>
+<section id="stage">
+<div class="layout">
+<div>
+<article>
+<canvas id="scene" aria-label="3D stage with draggable instruments and microphones"></canvas>
+<div class="hint">Drag a source to move it. Drag the floor to orbit, scroll to zoom, double-click to reset the camera.</div>
+<div class="pad">
+<h2>Ensemble</h2><div class="row" id="members"></div>
+<div class="row"><select id="addSource" aria-label="Instrument"></select><button id="add">+ Add instrument</button><button id="remove">Remove selected</button></div>
+<div class="rule"><h2>Recording</h2>
+<div class="row"><button class="primary" id="play">▶ &nbsp; Play mix</button><button id="solo">Solo selection</button><label><input type="checkbox" id="record">Multichannel</label><select id="route" aria-label="Output routing"><option>One mix</option><option>By instrument</option><option>By mic</option></select><button id="export">Export WAV</button></div>
+<small id="bands"></small></div></div>
+</article>
+</div>
+<aside>
+<h2>Placement</h2>
+<select id="pick" aria-label="Stage selection"></select>
+<div id="editor"></div>
+<div class="rule"><h2>Studio</h2><div id="switches"></div>
+<div class="numbers" id="size"></div>
+<div class="row"><label>Walls &nbsp; <select id="finish"></select></label></div>
+<small>One room and one overhead mic share the Stage bus in grouped mode.</small>
+</div>
+</aside>
+</div></section>
+<section id="lab" hidden>
+<div class="well"><h2>Reference analysis</h2><p>Compare isolated hits with the same playing technique. Use a clean recording with the full tail. Both views share a time axis and a 0–12 kHz frequency scale.</p>
+<div class="half">
+<div><div class="row"><b>Reference</b><label class="file">Import audio<input type="file" accept="audio/*" id="refFile"></label><button id="playRef">▶</button></div>
+<canvas width="640" height="260" id="refPlot"></canvas><p id="refStats">Choose a reference clip.</p></div>
+<div><div class="row"><b>Simulation</b><select id="native" aria-label="Native simulation"></select><label class="file">Import<input type="file" accept="audio/*" id="simFile"></label><button id="playSim">▶</button></div>
+<canvas width="640" height="260" id="simPlot"></canvas><p id="simStats"></p></div></div>
+<div class="row"><button class="primary" id="suggest">Suggest adjustments</button><span id="advice"></span></div>
+</div>
+<div class="well rule" id="ab"><h2>Blind listening</h2><p>Each trial randomizes the reference and simulation and matches their RMS level. Choose the example you prefer, then reveal the results when ready.</p>
+<div class="row"><button id="newTrial" class="primary">Start trial</button><button id="a">▶ &nbsp; A</button><button id="b">▶ &nbsp; B</button><button id="voteA">Prefer A</button><button id="voteB">Prefer B</button><button id="reveal">Reveal results</button><button id="reset">Reset</button></div><div id="results"></div></div>
+</section>
+<footer><span id="status" role="status"></span></footer>
+</main>
+<script>const nativePCM=/* native */ {};</script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</html>

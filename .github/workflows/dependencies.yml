@@ -1,0 +1,52 @@
+name: Pulso dependency matrix
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+    inputs:
+      propose:
+        description: Open upgrade pull requests for eligible instruments
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'tools/dependenc*.py'
+      - 'tests/test_dependencies.py'
+      - '.github/workflows/dependencies.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pulso-dependencies-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.6'
+          enable-cache: false
+      - run: uv run -m unittest discover -s tests -p test_dependencies.py
+      - name: Inspect all seven instruments without write credentials
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && !inputs.propose)
+        run: uv run tools/dependency_updates.py
+      - name: Refresh the matrix and propose upgrades
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.propose))
+        env:
+          GH_TOKEN: ${{ secrets.PULSO_DEPENDENCY_TOKEN }}
+        shell: bash
+        run: |
+          if [[ -n "$GH_TOKEN" || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            uv run tools/dependency_updates.py --propose
+          else
+            echo "::notice::PULSO_DEPENDENCY_TOKEN is unset. Running in report-only mode."
+            uv run tools/dependency_updates.py
+          fi
