@@ -2,7 +2,7 @@
 
 Pulso keeps one C++ engine per instrument. VST3 and CLAP use the existing
 native editor. Browser packages include the native portable editor and Art
-models compiled to WebAssembly, plus a separate AudioWorklet/WAM 2 entry point.
+models compiled to WebAssembly, an experimental HTML/WebGL view, and shared AudioWorklet/WAM 2 audio.
 
 | Format | Delivery | Outputs |
 | --- | --- | --- |
@@ -16,10 +16,16 @@ Start instrument to unlock audio. Hardware MIDI requires browser support; WAV
 impulse import and browser-local saved kits are available. MIDI exports download
 as files. On narrow screens the editor scrolls horizontally.
 
-The standalone editor uses SDL browser audio, currently a main-thread
-ScriptProcessor backend. The separate `wam.html` page and WAM `index.js` entry
-retain AudioWorklet audio, searchable controls, automation and JSON presets;
-WAM hosts do not yet embed the native canvas editor. Multi outputs and
+Use **View → HTML + WebGL (preview)** to compare the responsive HTML controls
+and GPU rendering with **Native UI**. Both views retain the same AudioWorklet
+and sound parameters when switching. Direct links accept `?view=native` and
+`?view=html`. The earlier plain HTML editor remains at `wam.html`. The repaired
+native UI no longer uses SDL/ScriptProcessor audio on the rendering thread.
+
+The HTML preview exposes searchable sound parameters and a piano; native profile
+pickers, pattern editing and the kit Library remain in Native UI. WebGL 2 falls
+back to WebGL 1; loss of graphics leaves the HTML piano playable. WAM hosts
+continue to load `index.js` and its plain HTML `createGui()`. Multi outputs and
 offline/PWA installation remain outside the browser edition.
 
 Each product's Pages workflow builds `play/index.html` and `play/index.js` for
@@ -33,11 +39,13 @@ package upgrades remove obsolete package-owned files: use the CLAP-only ZIPs
 in `~/.clap` when retaining versions on Linux. Existing VST3 IDs are unchanged.
 
 Build commands, platform destinations and limitations are documented in
-[Common's CLAP guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/77e05a570cd661219eeeebcb61fe3e08d76bd5da/docs/CLAP.md)
-and [web guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/77e05a570cd661219eeeebcb61fe3e08d76bd5da/docs/Web.md).
+[Common's CLAP guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/2246061788aaeb04bc63e036a5150e2f8b352e85/docs/CLAP.md)
+and [web guide](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/2246061788aaeb04bc63e036a5150e2f8b352e85/docs/Web.md).
 No tags or public binary releases are required to review these changes. The
 existing tag workflows package the new formats when a release is requested.
 
 See the [verification record](../studies/clap-web-2026-12-19.md) for test evidence and coordinated pull requests.
 
 See the [browser editor verification](../studies/browser-editor-2026-12-19.md) for the native UI port.
+
+See the [audio fix and HTML/WebGL comparison](../studies/browser-audio-html-webgl-2026-12-19.md) for the follow-up and review links.
