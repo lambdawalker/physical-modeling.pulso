@@ -39,6 +39,10 @@ Open the loopback address on port 8080. Check keyboard navigation and phone widt
 
 ## Publish and update
 
+Pulso hosts one permanent download page for each product and platform. For example, [Cuero for Windows](https://lambdawalker.github.io/physical-modeling.pulso/download/Cuero/windows/) and [Pulso Suite for Linux](https://lambdawalker.github.io/physical-modeling.pulso/download/Pulso/linux/) resolve the published version when opened. All eight guides and READMEs use these links. Publish the hub first when introducing a route.
+
+The [resolver](../tools/pages/download.js) checks the public GitHub release list, skips drafts, previews and incomplete sets, and selects the highest numeric version. Only `suite-YYYY.MM.N` releases qualify for the suite. A source-only `vX.Y.Z` release cannot displace the installer. Instrument releases use `vX.Y.Z`. The page links to GitHub Releases if JavaScript is disabled, GitHub is unavailable or the browser reaches its public API limit.
+
 Pull requests build the static site with read-only repository access. A matching push to main or a manual run from main deploys it through the `github-pages` environment. Only the deployment job has Pages write and identity token permissions. Choose **GitHub Actions** as the repository's Pages source. Check the deployment URL in the workflow after it finishes.
 
 For a layout change, review the shared source here, then update the Pulso checkout revision in the consumer workflows. Keep the Art revision used for the collection in sync with the intended gallery. For a local example or lesson, update its owning repository. Keep the file names in the catalog and the example paths in the product in agreement.

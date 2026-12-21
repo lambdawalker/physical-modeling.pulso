@@ -22,6 +22,8 @@ def run(*args):
 def smoke(root):
     manifest = json.loads(Path("build/pulso-suite.json").read_text())
     names = [item["name"] for item in manifest["instruments"]]
+    stems = {p["name"] + mode: p["name"] + mode + p.get("bundleSuffix", "")
+             for p in manifest["instruments"] for mode in ("", "Multi")}
     first = names[0]
     product = manifest["instruments"][0]
     folder = root / "Música DAW plug-ins"
@@ -35,6 +37,7 @@ def smoke(root):
         def app(name):
             return Path(os.environ["LOCALAPPDATA"]) / "Programs" / name / (name + ".exe")
         def plugin(name):
+            name = stems[name]
             return folder / (name + ".vst3") / "Contents/x86_64-win" / (name + ".vst3")
     elif sys.platform == "darwin":
         run("hdiutil", "attach", "-quiet", "-nobrowse", "-mountpoint", mount, asset)
@@ -42,12 +45,14 @@ def smoke(root):
         def app(name):
             return Path.home() / "Applications" / (name + ".app") / "Contents/MacOS" / name
         def plugin(name):
+            name = stems[name]
             return folder / (name + ".vst3") / "Contents/MacOS" / name
     else:
         command = ["sudo", "/usr/bin/python3", "-I", asset]
         def app(name):
             return Path("/usr/bin") / name.lower()
         def plugin(name):
+            name = stems[name]
             return folder / (name + ".vst3") / "Contents/x86_64-linux" / (name + ".so")
 
     def install(*args):
@@ -120,14 +125,14 @@ def smoke(root):
         install()
         assert missing.is_file()
         run(sys.executable, "build/common/tools/check_vst3.py", "--load",
-            *(folder / (name + suffix) for name in names for suffix in (".vst3", "Multi.vst3")))
+            *(folder / (stem + ".vst3") for stem in stems.values()))
         for name in names:
             if name != first:
                 assert plugin(name).stat().st_mtime_ns == before[plugin(name)]
             for variant in [name, name + "Multi"]:
                 assert plugin(variant).stat().st_size > 0
                 if sys.platform == "darwin":
-                    run("codesign", "--verify", "--strict", folder / (variant + ".vst3"))
+                    run("codesign", "--verify", "--strict", folder / (stems[variant] + ".vst3"))
             run(app(name), "--test")
         set_version("999.0.0")
         install("--repair")

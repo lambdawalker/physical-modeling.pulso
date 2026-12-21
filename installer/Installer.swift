@@ -3,8 +3,11 @@ import AppKit
 struct Instrument: Decodable {
     let name: String
     let version: String
+    let bundleSuffix: String?
+    let versionedSince: String?
     var files: [String] {
-        let native = [name + ".vst3", name + "Multi.vst3", name + ".app"]
+        let suffix = (bundleSuffix ?? "") + ".vst3"
+        let native = [name + suffix, name + "Multi" + suffix, name + ".app"]
         return native + [name + "-" + version + ".clap", name + "Multi-" + version + ".clap"].filter { fm.fileExists(atPath: payload.appendingPathComponent($0).path) }
     }
 }
@@ -22,6 +25,7 @@ let payload = resources.appendingPathComponent("Payload")
 let prefs = UserDefaults.standard
 var folder = home.appendingPathComponent("Library/Audio/Plug-Ins/VST3")
 var repair = false
+var removePrevious = false
 let silent = CommandLine.arguments.contains("--yes")
 
 func failure(_ message: String) -> NSError {
@@ -48,6 +52,10 @@ struct Plan {
     let installed: String
     let action: String
     var needed: Bool { ["Install", "Update", "Repair"].contains(action) }
+    var canRemovePrevious: Bool {
+        action == "Update" && product.bundleSuffix?.isEmpty == false &&
+            installed.compare(product.version, options: .numeric) == .orderedAscending
+    }
 
     init(_ item: Instrument) throws {
         product = item
@@ -92,6 +100,17 @@ struct Plan {
         guard try Plan(product).action == "Current" else {
             throw failure("Check the installation of " + product.name)
         }
+        if removePrevious, canRemovePrevious, let first = product.versionedSince {
+            let suffix = installed.compare(first, options: .numeric) == .orderedAscending ? "" : "-" + installed
+            for mode in ["", "Multi"] {
+                let stem = product.name + mode + suffix
+                let old = destination.appendingPathComponent(stem + ".vst3")
+                if let local = try? info(old), local.version == installed,
+                   local.id == "music." + product.name.lowercased() + "." + stem + ".vst3" {
+                    try fm.trashItem(at: old, resultingItemURL: nil)
+                }
+            }
+        }
     }
 }
 
@@ -104,6 +123,7 @@ func run() throws {
         switch option {
         case "--yes": break
         case "--repair": repair = true
+        case "--remove-previous": removePrevious = true
         case "--only":
             guard let list = args.next() else { throw failure("Missing instrument list") }
             let selected = Set(list.components(separatedBy: ","))
@@ -140,6 +160,10 @@ func run() throws {
                 boxes.append(box)
                 rows.addArrangedSubview(box)
             }
+            let cleanup = NSButton(checkboxWithTitle: "Remove previous VST3s on update (older projects may need them)",
+                                   target: nil, action: nil)
+            cleanup.state = removePrevious ? .on : .off
+            if plans.contains(where: { $0.canRemovePrevious }) { rows.addArrangedSubview(cleanup) }
             rows.frame.size = rows.fittingSize
             dialog.accessoryView = rows
             dialog.addButton(withTitle: "Install and update")
@@ -160,6 +184,7 @@ func run() throws {
                 continue
             }
             if result != .alertFirstButtonReturn { return }
+            removePrevious = cleanup.state == .on
         }
         repair = false
         for plan in plans where !excluded.contains(plan.product.name) && plan.action != "Newer" {

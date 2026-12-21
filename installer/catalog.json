@@ -1,9 +1,9 @@
 {
-  "Foundry": {"windowsKey": "FoundryCowbell", "debian": "foundry-cowbell"},
-  "Madera":  {"windowsKey": "MaderaClaves",   "debian": "madera-claves"},
-  "Cuero":   {"windowsKey": "CueroCongas",    "debian": "cuero-congas"},
-  "Dueto":   {"windowsKey": "DuetoBongos",    "debian": "dueto-bongos"},
-  "Chispa":  {"windowsKey": "ChispaTimbales", "debian": "chispa-timbales"},
-  "Semilla": {"windowsKey": "SemillaShakers", "debian": "semilla-shakers"},
-  "Surco":   {"windowsKey": "SurcoScrapers",  "debian": "surco-scrapers"}
+  "Foundry": {"versionedSince": "4.0.0", "windowsKey": "FoundryCowbell", "debian": "foundry-cowbell"},
+  "Madera":  {"versionedSince": "1.4.0", "windowsKey": "MaderaClaves",   "debian": "madera-claves"},
+  "Cuero":   {"versionedSince": "2.0.0", "windowsKey": "CueroCongas",    "debian": "cuero-congas"},
+  "Dueto":   {"versionedSince": "1.3.0", "windowsKey": "DuetoBongos",    "debian": "dueto-bongos"},
+  "Chispa":  {"versionedSince": "1.3.0", "windowsKey": "ChispaTimbales", "debian": "chispa-timbales"},
+  "Semilla": {"versionedSince": "1.3.0", "windowsKey": "SemillaShakers", "debian": "semilla-shakers"},
+  "Surco":   {"versionedSince": "1.3.0", "windowsKey": "SurcoScrapers",  "debian": "surco-scrapers"}
 }
