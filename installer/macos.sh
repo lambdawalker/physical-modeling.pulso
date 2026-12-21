@@ -18,9 +18,11 @@ while [[ $# -gt 0 ]]; do
     suffix=$2
     shift 2
     product=$(basename "$disk" | cut -d- -f1)
+    product_version=$(basename "$disk" | cut -d- -f2)
     hdiutil attach -readonly -quiet -nobrowse -mountpoint "$mount" "$disk"
     source="$mount/Install $product.app/Contents/Resources/Payload"
-    for bundle in "$product.app" "$product$suffix.vst3" "${product}Multi$suffix.vst3"; do
+    for bundle in "$product.app" "$product$suffix.vst3" "${product}Multi$suffix.vst3" "$product-$product_version.clap" "${product}Multi-$product_version.clap"; do
+        if [[ "$bundle" == *.clap && ! -d "$source/$bundle" ]]; then continue; fi
         target="$resources/Payload/$bundle"
         ditto "$source/$bundle" "$target"
         lipo "$target/Contents/MacOS/${bundle%.*}" -verify_arch arm64 x86_64

@@ -7,7 +7,8 @@ struct Instrument: Decodable {
     let versionedSince: String?
     var files: [String] {
         let suffix = (bundleSuffix ?? "") + ".vst3"
-        return [name + suffix, name + "Multi" + suffix, name + ".app"]
+        let native = [name + suffix, name + "Multi" + suffix, name + ".app"]
+        return native + [name + "-" + version + ".clap", name + "Multi-" + version + ".clap"].filter { fm.fileExists(atPath: payload.appendingPathComponent($0).path) }
     }
 }
 struct Suite: Decodable {
@@ -17,6 +18,7 @@ struct Suite: Decodable {
 
 let fm = FileManager.default
 let home = fm.homeDirectoryForCurrentUser
+let clap = home.appendingPathComponent("Library/Audio/Plug-Ins/CLAP")
 let apps = home.appendingPathComponent("Applications")
 let resources = Bundle.main.resourceURL!
 let payload = resources.appendingPathComponent("Payload")
@@ -66,7 +68,7 @@ struct Plan {
         for name in item.files {
             let source = try info(payload.appendingPathComponent(name))
             guard source.version == item.version else { throw failure("Incorrect version for " + name) }
-            let file = (name.hasSuffix(".app") ? apps : dir).appendingPathComponent(name)
+            let file = (name.hasSuffix(".app") ? apps : (name.hasSuffix(".clap") ? clap : dir)).appendingPathComponent(name)
             if !fm.fileExists(atPath: file.path) { damaged = true; continue }
             let local = try info(file)
             guard local.id == source.id else { throw failure("Cannot replace unrelated " + file.path) }
@@ -83,7 +85,7 @@ struct Plan {
 
     func install() throws {
         for name in product.files {
-            let parent = name.hasSuffix(".app") ? apps : destination
+            let parent = name.hasSuffix(".app") ? apps : (name.hasSuffix(".clap") ? clap : destination)
             let file = parent.appendingPathComponent(name)
             try fm.createDirectory(at: parent, withIntermediateDirectories: true)
             let stage = parent.appendingPathComponent(".pulso-" + UUID().uuidString)
@@ -143,7 +145,7 @@ func run() throws {
         if !silent {
             let dialog = NSAlert()
             dialog.messageText = "Pulso Suite  " + suite.version
-            dialog.informativeText = "Close your DAW. Each instrument includes stereo and Multi VST3 plus its app in ~/Applications.\n\nVST3 folder for new instruments\n" + folder.path
+            dialog.informativeText = "Close your DAW. Each instrument includes stereo and Multi VST3, CLAP when included, plus its app in ~/Applications.\n\nVST3 folder for new instruments\n" + folder.path
             let rows = NSStackView()
             rows.orientation = .vertical
             rows.alignment = .leading
@@ -194,7 +196,7 @@ func run() throws {
         if !silent {
             let done = NSAlert()
             done.messageText = "Pulso is installed"
-            done.informativeText = "Rescan VST3 plug-ins in your DAW."
+            done.informativeText = "Rescan VST3 and CLAP plug-ins in your DAW."
             done.runModal()
         }
         return

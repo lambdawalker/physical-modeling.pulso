@@ -23,7 +23,7 @@ public class Instrument {
     public string bundleSuffix { get; set; }
     public bool CanRemovePrevious { get { return Action == "Update" && !String.IsNullOrEmpty(bundleSuffix); } }
     public Dictionary<string, Asset> assets { get; set; }
-    public string Installed, Folder, Action;
+    public string Installed, Folder, Action, ClapFolder;
     public bool Selected;
 
     string App { get { return Path.Combine(Setup.Programs, name); } }
@@ -32,6 +32,8 @@ public class Instrument {
     IEnumerable<string> Files() {
         foreach (var id in new[]{name + bundleSuffix, name + "Multi" + bundleSuffix})
             yield return Path.Combine(Folder, id + ".vst3", @"Contents\x86_64-win", id + ".vst3");
+        if (!String.IsNullOrEmpty(ClapFolder))
+            foreach (var id in new[]{name, name + "Multi"}) yield return Path.Combine(ClapFolder, id + "-" + version + ".clap");
         yield return Path.Combine(App, name + ".exe");
         yield return Path.Combine(App, "SDL2.dll");
         yield return Path.Combine(App, "Uninstall.exe");
@@ -40,6 +42,7 @@ public class Instrument {
     public void Inspect(string destination, bool repair) {
         using (var hive = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry32))
         using (var key = hive.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + windowsKey)) {
+            ClapFolder = key == null ? null : key.GetValue("CLAPDir") as string;
             Installed = key == null ? null : key.GetValue("DisplayVersion") as string;
             Folder = key == null ? destination : key.GetValue("VST3Dir") as string;
             if (key == null) { Action = "Install"; return; }
@@ -192,7 +195,7 @@ public class Setup {
                 foreach (var p in instruments) p.Inspect(folder, repair);
                 IProgress<string> progress = new Progress<string>(s => status.Text = s);
                 await System.Threading.Tasks.Task.Run(() => Apply(progress.Report));
-                MessageBox.Show(form, "Setup complete. Rescan VST3 plug-ins in your DAW.", form.Text);
+                MessageBox.Show(form, "Setup complete. Rescan VST3 and CLAP plug-ins in your DAW.", form.Text);
                 form.DialogResult = DialogResult.OK;
             } catch (Exception error) {
                 MessageBox.Show(form, error.Message, "Pulso setup", MessageBoxButtons.OK, MessageBoxIcon.Error);

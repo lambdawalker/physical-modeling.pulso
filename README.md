@@ -77,3 +77,8 @@ From this repository, run `uv run tools/release_vsts.py` to preview the seven in
 Start with [AGENTS.md](AGENTS.md). The [topic guides](AGENTS.md#find-the-right-guide) point to actual implementation files. The [task prompts](docs/assignments.md) define deliverables for design, implementation, audit and repair. Use the [instrument brief](templates/instrument-brief.md) and [verification record](templates/verification-record.md) for decisions and evidence.
 
 The [Foundry surface example](docs/modeling.md#one-cowbell-three-working-areas) covers current XY playing. The [Foundry case study](studies/foundry.md) records a historical build. The [concert triangle study](studies/triangle.md) is a proposed design. The [current product guide](docs/instruments.md) describes the seven existing instruments.
+
+## Desktop and browser formats
+
+Pulso's [format guide](docs/formats.md) covers VST3, versioned CLAP plug-ins,
+and browser/WAM instruments, including build and installation limitations.

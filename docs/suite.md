@@ -12,10 +12,10 @@ Pulso updates only selected instruments. It can repair missing binaries at the s
 
 ## Use two versions in one project
 
-Starting with **Foundry 3.7.0**, **Madera 1.4.0** and **Cuero, Dueto, Chispa, Semilla and Surco 1.3.0**, every instrument release gets its own VST3 class IDs and filenames for stereo and Multi. The suite version is independent. Repackaging the same instrument in a new suite keeps its IDs.
+Starting with **Foundry 4.0.0**, **Cuero 2.0.0**, **Madera 1.4.0** and **Dueto, Chispa, Semilla and Surco 1.3.0**, every instrument release gets its own VST3 class IDs and filenames for stereo and Multi. The suite version is independent. Repackaging the same instrument in a new suite keeps its IDs.
 
 1. Close the DAW and install the update in the same VST3 folder. **Keep the previous plug-ins** (the default). The standalone app updates in place.
-2. Rescan the folder in your DAW. An older track can still use **Cuero** while you add **Cuero 1.3.0** or **Cuero Multi 1.3.0** to another track. Save a copy of the project before swapping plug-ins.
+2. Rescan the folder in your DAW. An older track can still use **Cuero** while you add **Cuero 2.0.0** or **Cuero Multi 2.0.0** to another track. Save a copy of the project before swapping plug-ins.
 3. Open the saved project again to check both tracks. Keep each version the project references. If you remove one, the DAW may report a missing plug-in until you restore the matching build.
 
 The suite and individual installers offer to remove the immediately previous stereo and Multi pair when upgrading to a versioned release. This is optional for each update. Other retained editions stay in place. On Linux, leave **Keep the previous VST3 plug-ins** enabled. On Windows and macOS, leave removal unchecked or answer **No**. A previous unversioned pair can coexist with versioned releases. All builds before those starting versions shared IDs within each variant and still update in place.
@@ -34,7 +34,7 @@ The suite recognizes previous individual installers through their per-user unins
 
 Mount the universal disk image and open **Install Pulso**. The app and bundles are ad hoc signed and unnotarized. The default VST3 destination is `~/Library/Audio/Plug-Ins/VST3`. Apps go to `~/Applications`. If you previously chose a custom folder in an individual installer, point Pulso there on the first run. Earlier individual installers did not record the folder. The suite remembers it per instrument.
 
-To remove one release, move only its matching pair, for example `Cuero-1.3.0.vst3` and `CueroMulti-1.3.0.vst3`, to the Trash. The unversioned pair uses `Cuero.vst3` and `CueroMulti.vst3`. Remove `Cuero.app` from your Applications folder separately if you no longer use the standalone app.
+To remove one release, move only its matching pair, for example `Cuero-2.0.0.vst3` and `CueroMulti-2.0.0.vst3`, to the Trash. The unversioned pair uses `Cuero.vst3` and `CueroMulti.vst3`. Remove `Cuero.app` from your Applications folder separately if you no longer use the standalone app.
 
 ## Debian and Ubuntu amd64
 

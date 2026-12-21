@@ -51,7 +51,7 @@ class ReleaseTests(unittest.TestCase):
     def test_mac_disks_pair_with_their_own_bundle_suffix(self):
         catalog = json.loads((suite.SOURCE / "catalog.json").read_text())
         instruments = [suite.resolve(name, catalog[name], [release(version, name)])
-                       for name, version in [("Foundry", "3.6.0"), ("Cuero", "1.3.0")]]
+                       for name, version in [("Foundry", "3.6.0"), ("Cuero", "2.0.0")]]
         with tempfile.TemporaryDirectory() as work, patch.object(suite, "fetch"), \
                 patch.object(suite, "BUILD", Path(work)), patch.object(suite, "DIST", Path(work) / "dist"), \
                 patch.object(suite.subprocess, "run") as run:
@@ -61,7 +61,7 @@ class ReleaseTests(unittest.TestCase):
             root = suite.BUILD / "macos"
             self.assertEqual(run.call_args.args[0][-4:], [
                 root / "Foundry-3.6.0-macOS-universal.dmg", "",
-                root / "Cuero-1.3.0-macOS-universal.dmg", "-1.3.0"])
+                root / "Cuero-2.0.0-macOS-universal.dmg", "-2.0.0"])
 
     def test_numeric_versions_unreleased_preview_and_drafts(self):
         items = [release("2.0.0", draft=True), release("4.0.0", prerelease=True), release("2.5.0-rc1")]

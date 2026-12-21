@@ -1,7 +1,7 @@
 {
-  "Foundry": {"versionedSince": "3.7.0", "windowsKey": "FoundryCowbell", "debian": "foundry-cowbell"},
+  "Foundry": {"versionedSince": "4.0.0", "windowsKey": "FoundryCowbell", "debian": "foundry-cowbell"},
   "Madera":  {"versionedSince": "1.4.0", "windowsKey": "MaderaClaves",   "debian": "madera-claves"},
-  "Cuero":   {"versionedSince": "1.3.0", "windowsKey": "CueroCongas",    "debian": "cuero-congas"},
+  "Cuero":   {"versionedSince": "2.0.0", "windowsKey": "CueroCongas",    "debian": "cuero-congas"},
   "Dueto":   {"versionedSince": "1.3.0", "windowsKey": "DuetoBongos",    "debian": "dueto-bongos"},
   "Chispa":  {"versionedSince": "1.3.0", "windowsKey": "ChispaTimbales", "debian": "chispa-timbales"},
   "Semilla": {"versionedSince": "1.3.0", "windowsKey": "SemillaShakers", "debian": "semilla-shakers"},
