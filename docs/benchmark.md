@@ -6,7 +6,7 @@
 
 ## First measurements
 
-The 68 cases cover 612 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.
+The 80 cases cover 720 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.
 
 | Instrument | Cases | Service labels | Distance ↓ | Spectrum ↓ | Envelope ↓ | Dynamics error ↓ | Largest mismatch in this group |
 |---|---:|---|---:|---:|---:|---:|---|
@@ -34,7 +34,7 @@ Five of Chispa’s six comparisons moved closer. Four improved by more than 0.00
 
 ## Run after a sound change
 
-Use a Linux x86-64 workspace with the documentation checkout named Pulso next to the product folders. Initialize the products’ pinned submodules first. The run command uses uv, Python 3.11 or newer and a C++20 compiler. It resolves the compiler in the local Foundry toolchain when the system lacks one. Set CXX to override it. Alternatively use Python directly with NumPy 2.5.5 installed. Use only trusted plug-ins. Only the named stereo bundles in each product's bin folder are loaded. A full run uses about 340 MiB for private references. Keep these caches on a local filesystem.
+Use a Linux x86-64 workspace with the documentation checkout named Pulso next to the product folders. Initialize the products’ pinned submodules first. The run command uses uv, Python 3.11 or newer and a C++20 compiler. It resolves the compiler in the local Foundry toolchain when the system lacks one. Set CXX to override it. Alternatively use Python directly with NumPy 2.5.5 installed. Use only trusted plug-ins. Only the named stereo bundles in each product's bin folder are loaded. A full run uses about 396 MiB for private references. Keep these caches on a local filesystem.
 
 Start from the workspace parent. Load your usual Pulso build environment before calling make. The summary only needs Python. The last command identifies individual regressions even if an improvement elsewhere offsets them.
 
