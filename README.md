@@ -8,7 +8,7 @@ Pulso is a family of physically modeled percussion instruments. **Start with wha
 
 [Find all 31 roadmap features](docs/roadmap.md) by control, instrument and availability. For individual mic returns, see the [Multi routing table](docs/instruments.md#route-the-microphones).
 
-[Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Set up a workspace](docs/workspace.md) · [Pin development commits](docs/dependencies.md#develop-without-tags) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
+[Play the instruments](docs/instruments.md) · [Escenario and the modeling lab](docs/escenario.md) · [Sound benchmark](docs/benchmark.md) · [Set up a workspace](docs/workspace.md) · [Pin development commits](docs/dependencies.md#develop-without-tags) · [Agent instructions](AGENTS.md) · [Create a VST](prompts/create-instrument.md) · [Improve a VST](prompts/improve-instrument.md)
 
 ## Install Pulso Suite
 

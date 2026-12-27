@@ -4,6 +4,8 @@
 
 Choose checks that exercise the requested change. Documentation edits need link and example checks. DSP edits need rendered audio. Editor changes need a running editor. Use a disposable checkout and isolated test settings when an installed build, personal kit or demo could be overwritten.
 
+For reference matching, use the [seven-instrument benchmark](../docs/benchmark.md) to compare a freshly built stereo plug-in against the locked recordings. Inspect per-stroke changes and report verified and provisional mappings separately.
+
 ## Establish the target
 
 Use the [workspace parent](../docs/workspace.md) as the working directory. The example path is `~/music/Pulso`. Set `product` to the intended folder. The shared commands apply to all seven instruments.

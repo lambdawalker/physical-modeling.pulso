@@ -1,0 +1,106 @@
+# How close is each Pulso instrument to the recordings?
+
+[Instrument map](instruments.md) · [How to fit a model](../prompts/reference-fitting.md) · [Runner](../tools/benchmark/bench.py) · [Linux host](../tools/benchmark/host.cpp) · [Compare runs](../tools/benchmark/summary.py)
+
+**Lower is closer.** Compare an instrument to its own history. A distance of 0.26 does not mean 74% realism. These are fixed acoustic measurements of specific strokes, with no listener ratings. A different timbre, microphone or execution can all move the score.
+
+## First measurements
+
+The 68 cases cover 612 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.
+
+| Instrument | Cases | Service labels | Distance ↓ | Spectrum ↓ | Envelope ↓ | Dynamics error ↓ | Largest mismatch in this group |
+|---|---:|---|---:|---:|---:|---:|---|
+| `Chispa/benchmark/README.md` | 6 | Verified | 0.2601 | 0.399 | 0.141 | 1.38 dB | Set 2, high open |
+| `Cuero/benchmark/README.md` | 18 | Verified | 0.2959 | 0.316 | 0.313 | 3.40 dB | Set 2, muted quinto |
+| `Dueto/benchmark/README.md` | 4 | Verified | 0.1419 | 0.204 | 0.105 | 0.34 dB | Set 1, low open |
+| `Madera/benchmark/README.md` | 4 | Verified | 0.5468 | 0.886 | 0.200 | 4.04 dB | Bongos 2, clave |
+| Madera | 8 | Provisional | 0.5578 | 0.922 | 0.220 | 2.35 dB | Hand Percussion 2, clave |
+| `Foundry/benchmark/README.md` | 16 | Provisional | 0.2571 | 0.288 | 0.266 | 2.41 dB | Timbales 3, bell body candidate |
+| `Semilla/benchmark/README.md` | 18 | Provisional | 0.3015 | 0.271 | 0.433 | 1.71 dB | Hand Percussion 2, maraca accent candidate |
+| `Surco/benchmark/README.md` | 6 | Provisional | 0.3986 | 0.313 | 0.674 | 0.75 dB | Hand Percussion 3, first güiro gesture |
+
+Verified means the service's verified articulation field identifies the source sound. Even a verified clave recording does not establish the wood species. Provisional means the index identifies the instrument but the stroke or product match is inferred. Compare these groups separately. Across families, a wooden click, a pitched drum and a grain cloud each have a different amount of natural variation.
+
+## Changes already measured
+
+The same Linux host measured older stereo builds using matching commands, reference checksums and controls. The earlier snapshots are saved alongside the baseline in each applicable repo.
+
+| Product | Earlier revision | Baseline revision | Earlier → baseline | Relative reduction in distance |
+|---|---|---|---:|---:|
+| Chispa | `19b1507` | `fa55737` | 0.27081 → 0.26008 | 3.96% |
+| Semilla, provisional | `a5e71a9` | `0b80c23` | 0.48946 → 0.30149 | 38.40% |
+
+Five of Chispa’s six comparisons moved closer. Four improved by more than 0.005. All 18 Semilla comparisons moved closer. The previous Dueto build could not select both calibrated pairs, so it has no paired result here. Some of the same sources informed the physical models. These are repeatable engineering checks on the calibration corpus. An independent recording session would measure generalization.
+
+## Run after a sound change
+
+Use a Linux x86-64 workspace with the documentation checkout named Pulso next to the product folders. Initialize the products’ pinned submodules first. The run command uses uv, Python 3.11 or newer and a C++20 compiler. It resolves the compiler in the local Foundry toolchain when the system lacks one. Set CXX to override it. Alternatively use Python directly with NumPy 2.5.5 installed. Use only trusted plug-ins. Only the named stereo bundles in each product's bin folder are loaded. A full run uses about 340 MiB for private references. Keep these caches on a local filesystem.
+
+Start from the workspace parent. Load your usual Pulso build environment before calling make. The summary only needs Python. The last command identifies individual regressions even if an improvement elsewhere offsets them.
+
+```bash
+cd ~/music/Pulso
+python3 Pulso/tools/benchmark/summary.py
+make -C Cuero/Source -j4 vst3
+Pulso/tools/benchmark/run Cuero
+python3 Pulso/tools/benchmark/summary.py Cuero --fail-on-regression
+```
+
+Omit the instrument names to run all seven already-built VST3s. A build must be fresh for the recorded Git revision to describe its sound. Each run records the actual binary SHA-256, revision, time, profile ranges and source edit flag. Rebuild before retesting edits. The default score compares the most recent local checkout run to the first baseline. Inspect individual rows even if the mean improves. These commands also work offline once the references are cached.
+
+```bash
+python3 Pulso/tools/benchmark/summary.py --history
+python3 Pulso/tools/benchmark/summary.py Chispa --against Chispa/benchmark/previous-19b1507.json
+python3 Pulso/tools/benchmark/summary.py Semilla --against Semilla/benchmark/previous-a5e71a9.json
+python3 Pulso/tools/benchmark/summary.py --tolerance 0.002 --fail-on-regression
+```
+
+By default a stroke change greater than 0.005 flags a regression. Negative deltas indicate improvement. The tolerance is a review threshold, with no claim of perceptual significance. Use the tolerance appropriate to your project. A regression returns status 1 with the flag, including provisional cases. Invalid inputs return an error separately. For another build pass one product with `--bin-dir` pointing to the directory containing its bundle and `--revision` naming a local commit. These external reports stay in history without taking over as the current workspace build.
+
+### Recover recordings on a new machine
+
+Set `PULSO_RECORDINGS_URL` using a private environment variable or a hidden prompt on a trusted network. The path includes the service credential. Use a protected connection if going beyond that network. The runner requests indexed WAVs through the MCP read tool. The following uses Bash.
+
+```bash
+read -rsp 'Pulso recordings MCP URL ' PULSO_RECORDINGS_URL
+export PULSO_RECORDINGS_URL
+Pulso/tools/benchmark/run --fetch
+unset PULSO_RECORDINGS_URL
+```
+
+Each product stores the following under `benchmark/`.
+
+| File | Purpose |
+|---|---|
+| `cases.json` | Frozen note map, profile automation in plain host units, MIDI schedule and evidence labels |
+| `references.json` | SHA-256 of each original WAV. Changed data stops the run. |
+| `private/` | Original private 24-bit WAV files. Ignored by Git. |
+| `baseline.json`, `README.md` | Fixed first measurements and player-readable comparison |
+| `runs/` | Local timestamped JSON and Markdown per build. Ignored by Git. Use a saved JSON for `--against`. |
+| `previous-*.json` | Selected earlier measurements for a documented change |
+
+Keep the manifests and numerical baselines with the instrument. Only share numerical measurements, never private WAVs, service responses or access tokens. For a deliberately new series, archive the entire previous benchmark directory outside the checkout, provide a reviewed case map in a new folder with the same ignore rules and run `--fetch --initialize`. Initialization only creates missing baselines. The protocol fingerprints the scoring code, native host, case map and reference hashes. Changed protocols or changed profile ranges stop comparison. Pin the old tool revision to reproduce a historical protocol.
+
+## Validate the tools
+
+From the workspace parent, run `uv run --with numpy==2.5.5 python Pulso/tools/benchmark/check.py`. The checks cover gain invariance, onset alignment, channel cancellation, spectral changes, envelope stretch, velocity response, missing energy, drift in a single reference file, incompatible protocols and an individual regression hidden by a matching average.
+
+## How to read a result
+
+1. Start a fresh processor for each case, use the factory stereo mix with the indicated profile overrides, then render in order at velocities 43, 85 and 113 with three repetitions each. The host sends MIDI on channel 1 at 100 ms and releases it at 350 ms. It renders at 48 kHz in blocks of up to 256 frames and lets the model settle for a second before each two-second capture. The source is the service's stereo 24-bit WAV. Room coloration, mic position, velocity curves and gesture timing can all influence the comparison.
+2. Reject silence, invalid samples, substantial pre-hit energy and late onsets. Align both sides on the first 1 ms window above −30 dB relative to the peak window after MIDI onset. Keep onset offset separately and measure 1.5 s from that point. The JSON preserves peak amplitude, level, onset, spectral centroid and time to 90% of energy. The last measure describes the concentration of energy and is unrelated to an RT60 estimate.
+3. Spectrum uses stereo power between 45 Hz and 18 kHz with 2,048-sample Hann windows, 512-sample hops and triangular weighting onto a logarithmic grid. Envelope uses 5 ms stereo energy bins. Each distribution sums to one. Hellinger distance on these distributions goes from zero for identical shapes to one for disjoint energy. The method tolerates gain and stereo phase changes. The spectral grid interpolates FFT bins and cannot resolve individual modes below the FFT’s resolution.
+4. Take the median of all nine VST-to-reference pairings for each shape at each velocity. Report the median of the three reference-to-reference distances as a variability guide. A high spread makes small score changes harder to interpret. Repeated sampler takes can share the same underlying audio. A checksum counts distinct files, not independent performances.
+5. Compute each velocity's level difference from 113 in dB on each side. Take the absolute discrepancy between the two curves. The distance is **50% spectral shape, 35% envelope shape, 15% dynamics** with the dB term divided by 18 and capped at one. Each velocity and each case count equally within a subset. This weighting is a design choice. Keep the components visible, especially for provisional strokes. Distance is a dimensionless error, not a listening-test percentage.
+
+## Where more recordings would help
+
+The seven initial comparisons all have service material. For a more decisive benchmark, identify or record isolated single strokes with the hand, contact point, velocity and direction marked. Record the same gesture at several strengths and repeat each three times. A clean, dry stereo capture at 48 kHz with 100 ms of lead-in and at least 1.5 seconds of decay will match this protocol.
+
+- **Madera** needs the exact stick or block, strike point and support grip. The spectrum is far from the current default even where the source identifies a clave. Check the body match before changing the engine.
+- **Surco** needs direction, path length, speed and scraper type. This has the widest envelope discrepancy.
+- **Semilla** needs labelled push, return, accent and sweep examples. Cabasa, caxixi, egg and tube profiles also need isolated clips.
+- **Foundry** needs marked mouth, body and muted strikes for each bell, ideally with held and mounted pairs.
+- **Chispa and Dueto** need labelled rims, slaps, shell and muted strokes for wider coverage. **Cuero** would benefit from confirmed slap, bass, heel and tip strokes.
+
+The unverified MIDI positions in the folders are hypotheses. Save any confirmed corrections in a new protocol before treating them as evidence of a sound change.
