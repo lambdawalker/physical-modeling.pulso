@@ -4,6 +4,12 @@
 
 **Lower is closer.** Compare an instrument to its own history. A distance of 0.26 does not mean 74% realism. These are fixed acoustic measurements of specific strokes, with no listener ratings. A different timbre, microphone or execution can all move the score.
 
+## Open the interactive report
+
+Open `benchmark/index.html` at the root of any instrument checkout in a browser. It works over a local file URL with its model preview, measurements and controls embedded. The report shows the latest workspace build. Use **Compare with** to choose the baseline or another measured binary. Click a stroke, then select velocity 43, 85 or 113 to inspect its individual measurements. In Madera, switch between the verified and provisional groups. **Export CSV** includes every case and velocity in the instrument.
+
+A successful run refreshes the HTML. To regenerate the reports from saved numbers, run `python3 Pulso/tools/benchmark/report.py` from the workspace parent. Append a product name to refresh just that report. The generator uses Python 3.11+, the sibling Art gallery PNGs and the stored JSON files. It runs offline without loading audio or plug-ins.
+
 ## First measurements
 
 The 80 cases cover 720 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.

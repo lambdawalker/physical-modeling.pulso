@@ -397,6 +397,9 @@ def product(root, name, args, host, client):
     output = folder / "runs" / (stamp + ".json")
     write(output, dump(result).encode())
     report(folder, result, base, output)
+    from report import generate
+
+    generate(folder)
     for group in ("verified", "provisional"):
         if group in result:
             value = result[group]["distance"]
