@@ -10,6 +10,7 @@ import re
 import shutil
 import string
 import sys
+from overview import render as overview
 import wave
 from html import escape as esc
 from html.parser import HTMLParser
@@ -95,7 +96,7 @@ def library(name):
         <g id="lobes"></g><circle r="3" fill="white"/></svg></div></section>"""
     return hero("Physical modeling  /  Percussion", "Pulso",
                 "Seven instruments built around the way you play. Strike a bell, catch a shaker or drag a stick across a güiro. Each sound starts with a gesture.",
-                art_image("Cuero"), [("Explore instruments", "#collection"), ("Get the suite", repo(name)+"/releases/latest")]) + """
+                art_image("Cuero"), [("Explore instruments", "#collection"), ("Sound benchmarks", "benchmark/index.html"), ("Get the suite", repo(name)+"/releases/latest")]) + """
         <section id="collection"><small>01 / The collection</small><h2>Find your instrument</h2>
         <p>Choose a guide to hear the instrument, download MIDI and try its first phrase.</p>""" + gallery() + """</section>
         <section><small>02 / From the head to the room</small><h2>Build a performance</h2>
@@ -116,6 +117,17 @@ def player(name, root, out):
         duration = round(src.getnframes()/src.getframerate())
     buttons = [("First phrase", "#perform"), ("Get "+name, repo(name)+"/releases/latest")]
     extra = links([("Listening guide", "listening.html")]) if name in LEGACY else ""
+    report = root / "benchmark" / "index.html"
+    if report.is_file():
+        location = out / "benchmark"
+        location.mkdir(exist_ok=True)
+        for filename in ("baseline.json", "cases.json"):
+            shutil.copyfile(report.parent / filename, location / filename)
+        public = report.read_text().replace(
+            "<b>PULSO</b>", '<a href="../index.html" style="color:var(--mint)">← Guide</a>'
+        )
+        (location / "index.html").write_text(public)
+        buttons.append(("Sound benchmark", "benchmark/index.html"))
     lead = hero("Player guide  /  "+d["family"], name, d["intro"], art_image(name), buttons)
     rows = "".join(f'<article><h3>{esc(title)}</h3><p>{esc(body)}</p></article>'
                    for title, body in session["steps"])
@@ -193,6 +205,11 @@ def main():
         body=body, title=esc(name), version=esc((root / "VERSION").read_text().strip()),
         source=repo(name), home=page("Pulso"), common=page("Common"), art=page("Art"),
         resources=links(resources), legacy=str(int(name in LEGACY)))
+    if name == "Pulso":
+        head, tail = html.split('<main id="main">')
+        start = head.replace("<title>Pulso ·", "<title>Sound benchmarks ·").replace(
+            'href="pulso.css"', 'href="../pulso.css"').replace('src="pulso.js"', 'src="../pulso.js"')
+        overview(out, CATALOG, start + '<main id="main">', "</main>" + tail.split("</main>")[-1], repo)
     check = Check()
     check.feed(html)
     for link in check.urls:
@@ -200,7 +217,7 @@ def main():
             continue
         if link.startswith("#") and link[1:] in check.ids:
             continue
-        if not (out / link).is_file():
+        if not (out / link / "index.html" if link.endswith("/") else out / link).is_file():
             raise ValueError(f"Missing page target {link}")
     (out / "index.html").write_text(html)
     print(f"{name} • {len(check.urls)} page targets checked")

@@ -37,6 +37,14 @@ On a machine with Chrome or Chromium, run `uv run ../Pulso/tools/pages/check.py 
 
 Open the loopback address on port 8080. Check keyboard navigation and phone widths. In a player guide play the demo, open its controller list and download the MIDI. For Foundry, Madera, Cuero and Dueto, check `listening.html` and its media as well. Madera needs a C++20 compiler for its sound comparisons. On Common, switch through all three routes. On Art, compare the four pickup shapes.
 
+## Sound benchmarks
+
+[Open the seven-instrument overview](https://lambdawalker.github.io/physical-modeling.pulso/benchmark/) · [Benchmark method](benchmark.md)
+
+Pulso builds the overview and seven interactive reports from a reviewed numerical snapshot in `tools/pages/scores.json`. The collection workflow uses the same pinned Art images as the gallery. After measuring instruments, run `python3 tools/pages/scores.py` from this checkout to capture the seven sibling HTML reports. Review the instrument revisions and case counts before committing the snapshot. Rebuild the collection and run its browser checks. Every detail page shows the build that was measured.
+
+Each instrument also serves its local `benchmark/index.html` under its own Pages site. Its workflow watches the public HTML and baseline files. The builder copies only the report, baseline and case map. Private recordings and local history stay outside the Pages artifact.
+
 ## Publish and update
 
 Pull requests build the static site with read-only repository access. A matching push to main or a manual run from main deploys it through the `github-pages` environment. Only the deployment job has Pages write and identity token permissions. Choose **GitHub Actions** as the repository's Pages source. Check the deployment URL in the workflow after it finishes.

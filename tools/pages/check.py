@@ -35,10 +35,32 @@ with sync_playwright() as playwright:
             assert page.locator("#routes tbody tr").nth(1).locator("td").last.inner_text() == value
     elif name == "Pulso":
         assert page.locator(".gallery a").count() == 7
+        page.locator('main a[href="benchmark/index.html"]').first.click()
+        assert page.locator(".result").count() == 7
+        for width in (1280, 390, 320):
+            page.set_viewport_size({"width": width, "height": 850})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            page.screenshot(path=f"preview/benchmarks-{width}.png", full_page=True)
+        for index in range(7):
+            card = page.locator(".result").nth(index)
+            product = card.locator("h2").inner_text().split()[0]
+            expected = card.locator("strong").first.inner_text()
+            card.click()
+            assert page.locator("h1").inner_text() == product
+            assert page.locator("#score").inner_text() == expected
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
+            page.locator("#vel button").last.click()
+            assert page.locator('#vel button[aria-pressed=true]').inner_text() == "113"
+            page.go_back()
     else:
         assert page.locator("audio").evaluate("async a => {await a.play(); a.pause(); return a.duration > 0}")
         assert (site / "example.mid").read_bytes().startswith(b"MThd")
         assert b"One mix" in (site / "controls.txt").read_bytes()
+        if (Path("benchmark") / "index.html").is_file():
+            page.locator('main a[href="benchmark/index.html"]').first.click()
+            assert page.locator("#list button").count() > 0
+            assert page.locator("#score").inner_text()
+            page.goto(url)
         if name in bookmarks:
             anchor = "#" + bookmarks[name]
             page.goto("about:blank")
