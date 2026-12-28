@@ -21,6 +21,7 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import acoustics
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -343,6 +344,13 @@ def product(root, name, args, host, client):
         "numpy": np.__version__,
         "cases": [],
     }
+    validation = checks(folder, spec["cases"], hashes, client)
+    result["diagnostics"] = digest(
+        Path(acoustics.__file__).read_bytes() + diagnostics_code()
+    )
+    result["validation"] = {}
+    for key, (_, inventory) in validation.items():
+        result["validation"][key] = digest(dump(inventory).encode())
     settings = []
     for case in spec["cases"]:
         impl = Host(host, binary)
@@ -356,26 +364,20 @@ def product(root, name, args, host, client):
                 }
             for param, value in case["parameters"].items():
                 impl.set(param, value)
-            rows = []
-            for v in VELOCITIES:
-                refs = []
-                for t in TAKES:
-                    file = (
-                        folder
-                        / "private"
-                        / f"{case['preset']}_{case['source']}_{v}_{t}.wav"
+            rows = measure(impl, folder / "private", case, VELOCITIES)
+            item = dict(**case, values=rows, **score(rows))
+            result["cases"].append(item)
+            for key, (velocities, _) in validation.items():
+                # Keep the evaluation separate from the original strike sequence.
+                other = Host(host, binary)
+                try:
+                    for param, value in case["parameters"].items():
+                        other.set(param, value)
+                    item[key] = measure(
+                        other, folder / "private" / key, case, velocities
                     )
-                    refs.append(features(wav(file.read_bytes())))
-                synths = [features(impl.play(case["note"], v)) for _ in TAKES]
-                row = dict(velocity=v, **compare(refs, synths))
-                row["unique_reference_files"] = len(
-                    {
-                        hashes[f"{case['preset']}_{case['source']}_{v}_{t}.wav"]
-                        for t in TAKES
-                    }
-                )
-                rows.append(row)
-            result["cases"].append(dict(**case, values=rows, **score(rows)))
+                finally:
+                    other.close()
         finally:
             impl.close()
     for group in ("verified", "provisional"):
@@ -390,6 +392,9 @@ def product(root, name, args, host, client):
         raise ValueError(
             "Host profile ranges changed. Confirm the profile mapping first."
         )
+    for key, (_, inventory) in validation.items():
+        if not (folder / (key + ".json")).exists():
+            write(folder / (key + ".json"), dump(inventory).encode())
     if not base:
         write(baseline, dump(result).encode())
         base = result
@@ -407,6 +412,23 @@ def product(root, name, args, host, client):
                 f"{name:9} {group:12} {value:.5f}  delta {value - base[group]['distance']:+.5f}",
                 flush=True,
             )
+            for pool in ("values", *validation):
+                rows = [
+                    v["acoustic"]
+                    for c in result["cases"]
+                    if c["verified"] == (group == "verified")
+                    for v in c[pool]
+                ]
+                print(
+                    "  "
+                    + pool
+                    + "  "
+                    + "  ".join(
+                        f"{k} {v:.5f}"
+                        for k, v in acoustics.means(rows).items()
+                        if v is not None
+                    )
+                )
     return result
 
 
@@ -472,6 +494,69 @@ def sha_tools():
     source = Path(__file__).read_bytes()
     scoring = source[source.index(b"def wav(") : source.index(b"def product(")]
     return digest(scoring + (HERE / "host.cpp").read_bytes())
+
+
+def checks(folder, cases, hashes, client):
+    """Pin optional extra velocities or a separately recorded session."""
+    result = {}
+    used = set(hashes.values())
+    for key, velocities in (("check", [57, 99]), ("session", VELOCITIES)):
+        path = folder / "private" / key
+        lock = folder / (key + ".json")
+        if not path.is_dir() and not lock.exists():
+            continue
+        expected = json.loads(lock.read_text()) if lock.exists() else {}
+        inventory = {}
+        for c, v, t in itertools.product(cases, velocities, TAKES):
+            f = path / f"{c['preset']}_{c['source']}_{v}_{t}.wav"
+            if not f.exists() and key == "check" and client and f.name in expected:
+                raw = client.fetch(c, v, t)
+                if digest(raw) != expected[f.name]:
+                    raise ValueError(f"Validation source changed for {f.name}")
+                write(f, raw)
+            raw = f.read_bytes()
+            features(wav(raw))
+            inventory[f.name] = digest(raw)
+            if inventory[f.name] in used:
+                raise ValueError(f"Reused validation recording: {f.name}")
+        if lock.exists() and inventory != expected:
+            raise ValueError(f"Changed validation inventory: {key}")
+        used.update(inventory.values())
+        result[key] = (velocities, inventory)
+    return result
+
+
+def measure(impl, folder, case, velocities):
+    rows = []
+    for v in velocities:
+        features_by_side = []
+        detailed = []
+        recordings = []
+        for is_reference in (True, False):
+            side, analysis = [], []
+            for t in TAKES:
+                if is_reference:
+                    file = folder / f"{case['preset']}_{case['source']}_{v}_{t}.wav"
+                    raw = file.read_bytes()
+                    recordings.append(digest(raw))
+                    audio = wav(raw)
+                else:
+                    audio = impl.play(case["note"], v)
+                hit = features(audio)
+                side.append(hit)
+                analysis.append(acoustics.extract(audio, hit["onset"]))
+            features_by_side.append(side)
+            detailed.append(analysis)
+        row = dict(velocity=v, **compare(*features_by_side))
+        row["unique_reference_files"] = len(set(recordings))
+        row["acoustic"] = acoustics.compare(*detailed)
+        rows.append(row)
+    return rows
+
+
+def diagnostics_code():
+    source = Path(__file__).read_bytes()
+    return source[source.index(b"def checks(") : source.index(b"def diagnostics_code(")]
 
 
 def main():

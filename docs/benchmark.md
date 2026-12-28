@@ -10,6 +10,29 @@ Open `benchmark/index.html` at the root of any instrument checkout in a browser.
 
 A successful run refreshes the HTML. To regenerate the reports from saved numbers, run `python3 Pulso/tools/benchmark/report.py` from the workspace parent. Append a product name to refresh just that report. The generator uses Python 3.11+, the sibling Art gallery PNGs and the stored JSON files. It runs offline without loading audio or plug-ins.
 
+## Acoustic detail v2
+
+Open **Acoustic detail** below the stroke table. The first view averages the current reference group. Choose **Selected hit** to follow the selected stroke and velocity. **Compare with** changes the build used for the difference columns. Lower gaps are closer. The panel displays a dash when a build lacks compatible measurements. The original score, its three weights, the 0.13 limit and the original reference hashes stay fixed.
+
+The [analysis code](../tools/benchmark/acoustics.py) uses the original onset alignment and stereo channel powers. For each velocity, shape comparisons use the median of nine cross-pairs. The group average gives each stroke and velocity equal weight.
+
+| Reading | How to interpret it |
+|---|---|
+| Time and frequency | Hellinger distance between energy maps on triangular bands spaced one ERB-rate unit apart, from 45 Hz to 18 kHz. A 2,048-sample Hann window advances every 10 ms. This can detect a partial that rings too early. |
+| Attack | A separate map of the first 20 ms uses a 4 ms window and 1 ms hop. Attack peak gives the midpoint of the strongest 1 ms interval. |
+| Auditory bands | The same long map with relative power below −60 dB removed and the remainder raised to 0.3 before normalization. This emphasizes quieter details. Treat it as a hearing-inspired proxy. Listening tests are still needed. |
+| Peak frequency and loss | Up to three strong peaks at least 40 Hz apart in the first 80 ms, matched in both directions by nearest frequency and weighted by power. Each peak's loss compares 0–40 with 80–120 ms at its own frequency, with a 60 dB floor. The strongest peak is listed separately. Noise, very short hits and beating can make the peaks unreliable. |
+| Hit variation | Compare the median time-frequency distance between the three takes within each source. A small gap means similar amounts of variation. Repeated sampler layers can lower the reference spread. |
+| Stereo | Right versus left power in dB, side energy as a percentage of total mid/side energy and zero-lag channel correlation. A centered mono signal gives 0 dB, 0% side and +1 correlation. Panning alone can add side energy. Original microphone positions are unknown. Never infer distance or angle from these values alone. |
+
+The v2 analysis code has its own fingerprint. Runs keep per-velocity measurements, and the HTML and CSV carry the results offline. The CSV dataset column identifies the main, extra or separate recordings. Only main takes contribute to the original score. When the first baseline predates v2, select a previous measured build to compare the new readings. The latest saved HTML provides the current measurement on a checkout without local runs. Each instrument's original numerical baseline is retained.
+
+### Extra velocities and separate sessions
+
+Cuero and Dueto have a second locked inventory in `benchmark/check.json`. It covers the same preset and stroke assignments at velocities 57 and 99 with three takes each. The runner starts a separate processor per case to keep the main sequence identical. Use `--fetch` to restore missing extra WAVs from the same service. These velocities were reserved during this revision. Earlier calibrations used material from the same sampler and may have used the same samples. They test interpolation within the collection.
+
+For independent validation, obtain another recording session with known strokes, velocities and matching instruments. Before fitting, put the full set in `benchmark/private/session/`, using the main inventory filenames, velocities, timing and format. Use separate stereo 48 kHz, 24-bit PCM WAVs of two seconds each with the strike at 100 ms. The next run checks every file, rejects exact reuse across collections, saves `session.json` checksums and exposes **Separate session**. Session recordings are local only. A checksum cannot certify independence, so keep the recording provenance and exclusions with the private audio. Never tune against a reserved session. Comparing builds requires identical validation inventories.
+
 ## First measurements
 
 The 80 cases cover 720 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.

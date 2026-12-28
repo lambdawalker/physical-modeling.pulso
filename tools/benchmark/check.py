@@ -6,10 +6,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import acoustics
 import bench
+import limit
 import numpy as np
 import summary
-import limit
 
 
 def signal(frequency=880, delay=0, stretch=1):
@@ -17,6 +18,70 @@ def signal(frequency=880, delay=0, stretch=1):
     seconds = np.maximum(sample, 0) / 48000
     mono = np.sin(2 * np.pi * frequency * seconds) * np.exp(-seconds * 25 / stretch)
     return np.column_stack([mono, -mono])
+
+
+class AcousticDetail(unittest.TestCase):
+    def hit(self, x):
+        return acoustics.extract(x, bench.features(x)["onset"])
+
+    def test_gain_stereo_and_alignment(self):
+        a = self.hit(signal())
+        mono = signal(delay=17) / 4
+        mono[:, 1] *= -1
+        b = self.hit(mono)
+        report = acoustics.compare([a] * 3, [b] * 3)
+        for k in acoustics.GAPS:
+            self.assertAlmostEqual(report[k], 0)
+        self.assertAlmostEqual(report["ref_side"], 1)
+        self.assertAlmostEqual(report["side"], 0)
+        self.assertAlmostEqual(report["ref_correlation"], -1)
+        self.assertAlmostEqual(report["correlation"], 1)
+        mono[:, 1] *= 2
+        self.assertAlmostEqual(self.hit(mono)["balance"], 6.0206, places=3)
+
+    def test_modes_decay_and_spread(self):
+        a, b, c = [self.hit(x) for x in (signal(), signal(1760), signal(stretch=2))]
+        self.assertAlmostEqual(a["dominant"], 880, delta=2)
+        self.assertAlmostEqual(a["loss"], 20 * 25 * 0.08 / np.log(10), delta=0.15)
+        scores = acoustics.compare([a, b, c], [a] * 3)
+        self.assertGreater(scores["variation"], 0.1)
+        self.assertGreater(acoustics.compare([a] * 3, [c] * 3)["loss_db"], 8)
+        self.assertGreater(acoustics.compare([a] * 3, [b] * 3)["mode_hz"], 860)
+
+    def test_reordered_bands_and_impact(self):
+        # Same bursts in opposite order. The time-integrated spectra agree.
+        x, y = signal(), signal(2200)
+        a, b = np.zeros_like(x), np.zeros_like(x)
+        for k, start in enumerate((4800, 24000)):
+            a[start : start + 4800] = (x, y)[k][4800:9600]
+            b[start : start + 4800] = (y, x)[k][4800:9600]
+        first, second = self.hit(a), self.hit(b)
+        for key in ("evolution", "auditory", "attack"):
+            self.assertGreater(acoustics.gap(first[key], second[key]), 0.4)
+        b[:14400] = a[:14400]
+        self.assertEqual(acoustics.gap(first["attack"], self.hit(b)["attack"]), 0)
+
+    def test_separate_validation_inventory(self):
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(bench, "TAKES", [1]),
+            patch.object(bench, "VELOCITIES", [85]),
+            patch.object(bench, "wav", return_value=signal()),
+        ):
+            folder = Path(tmp)
+            p = folder / "private/session/a_60_85_1.wav"
+            p.parent.mkdir(parents=True)
+            cases = [{"preset": "a", "source": 60}]
+            p.write_bytes(b"old")
+            hashes = {"original": bench.digest(b"old")}
+            with self.assertRaisesRegex(ValueError, "Reused"):
+                bench.checks(folder, cases, hashes, None)
+            p.write_bytes(b"fresh")
+            _, inventory = bench.checks(folder, cases, hashes, None)["session"]
+            (folder / "session.json").write_text(json.dumps(inventory))
+            p.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "Changed"):
+                bench.checks(folder, cases, hashes, None)
 
 
 class Metrics(unittest.TestCase):
@@ -69,12 +134,31 @@ class Metrics(unittest.TestCase):
                 bench.acquire(repo, [case], None)
 
     def test_velocity_limit(self):
-        case = dict(preset="pair", source=48, note=48, parameters={}, verified=True,
-                    gesture="low", reference="open", distance=0.1,
-                    values=[dict(velocity=43, distance=0.05), dict(velocity=85, distance=0.15)])
-        run = dict(plugin="Dueto", revision="test", protocol="fixed",
-                   verified={"distance": 0.1}, cases=[case])
-        with TemporaryDirectory() as tmp, patch.object(limit, "measurements", return_value={"current": run}):
+        case = {
+            "preset": "pair",
+            "source": 48,
+            "note": 48,
+            "parameters": {},
+            "verified": True,
+            "gesture": "low",
+            "reference": "open",
+            "distance": 0.1,
+            "values": [
+                {"velocity": 43, "distance": 0.05},
+                {"velocity": 85, "distance": 0.15},
+            ],
+        }
+        run = {
+            "plugin": "Dueto",
+            "revision": "test",
+            "protocol": "fixed",
+            "verified": {"distance": 0.1},
+            "cases": [case],
+        }
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(limit, "measurements", return_value={"current": run}),
+        ):
             folder = Path(tmp)
             (folder / "baseline.json").write_text(json.dumps(run))
             (folder / "index.html").touch()

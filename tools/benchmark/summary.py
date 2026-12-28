@@ -9,6 +9,7 @@ from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "Pulso/tools"))
+from pages.scores import measurements
 from workspace import SHARED_BUILD
 
 
@@ -35,6 +36,19 @@ def compare(base, run):
         yield k, diff, cases
 
 
+def published(folder):
+    """Recover the reviewed build from a checkout without private run files."""
+    page = folder / "index.html"
+    if not page.exists():
+        return None
+    saved = measurements(page.read_text())["current"]
+    base = json.loads((folder / "baseline.json").read_text())
+    if saved["protocol"] != base["protocol"] or saved["external"]:
+        return None
+    list(compare(base, saved))
+    return saved
+
+
 def summarize(folder, tolerance, history, against=None):
     base = json.loads((folder / "baseline.json").read_text())
     paths = sorted((folder / "runs").glob("*.json"))
@@ -54,6 +68,8 @@ def summarize(folder, tolerance, history, against=None):
         if run["external"]:
             continue
         current.append((path, run))
+    if not current and (saved := published(folder)):
+        current.append((folder / "index.html", saved))
     if not current and against:
         current.append(
             (
@@ -77,7 +93,7 @@ def summarize(folder, tolerance, history, against=None):
             )
             regressions = [(v, c) for v, c in cases if v > tolerance]
             gains = sum(v < -tolerance for v, _ in cases)
-            if path.parent.name != "runs" and not against:
+            if path.name == "baseline.json" and not against:
                 verdict = "baseline"
             print(
                 f"{run['plugin']:8} {run['revision'][:8]} {k:11} {stats['distance']:.5f} "

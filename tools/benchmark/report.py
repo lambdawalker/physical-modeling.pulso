@@ -8,7 +8,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from summary import compare
+from summary import compare, published
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -31,23 +31,24 @@ def generate(folder):
     base = read(folder / "baseline.json")
     name = base["plugin"]
     family = INSTRUMENTS[name]
-    builds = []
-    seen = set()
-    # An archived build can be rendered today. Its timestamp does not make it
-    # the active workspace build. Keep the newest local measurement first.
+    # Archived external binaries do not replace the latest workspace result.
     paths = sorted((folder / "runs").glob("*.json"), reverse=True)
-    for path in [
-        *paths,
-        folder / "baseline.json",
-        *sorted(folder.glob("previous-*.json")),
-    ]:
-        result = read(path)
+    records = [read(path) for path in paths]
+    if not any(not r["external"] for r in records) and (cached := published(folder)):
+        records.append(cached)
+    records.append(base)
+    records.extend(map(read, sorted(folder.glob("previous-*.json"))))
+    distinct = {}
+    for result in records:
         list(compare(base, result))
         identity = (result["binary"], result["external"])
-        if identity in seen:
-            continue
-        seen.add(identity)
-        builds.append(result)
+        # A v1 baseline can have a second measurement with v2 detail.
+        previous = distinct.get(identity)
+        if previous is None or (
+            result.get("diagnostics") and not previous.get("diagnostics")
+        ):
+            distinct[identity] = result
+    builds = list(distinct.values())
     current = next(i for i, r in enumerate(builds) if not r["external"])
     # Keep the latest detailed run and each distinct build as a comparison
     # target. The full per-hit history remains available separately on disk.
@@ -57,6 +58,48 @@ def generate(folder):
         if run["binary"] not in known:
             comparisons.append(run)
             known.add(run["binary"])
+
+    def diagnostics(target):
+        latest = builds[current]
+        method = latest.get("diagnostics")
+        if not method:
+            return {}
+        match = next(
+            (
+                r
+                for r in builds
+                if r["binary"] == target["binary"] and r.get("diagnostics") == method
+            ),
+            None,
+        )
+        if not match:
+            return {}
+        result = {}
+        for key in ["values", *latest["validation"]]:
+            if (
+                key != "values"
+                and match["validation"].get(key) != latest["validation"][key]
+            ):
+                continue
+            result[key] = [
+                [
+                    {
+                        k: row["acoustic"][k]
+                        for k in (
+                            "evolution",
+                            "attack",
+                            "auditory",
+                            "mode_hz",
+                            "loss_db",
+                            "variation",
+                        )
+                    }
+                    for row in c[key]
+                ]
+                for c in match["cases"]
+            ]
+        return result
+
     payload = {
         "current": builds[current],
         "baseline": base["binary"],
@@ -67,6 +110,7 @@ def generate(folder):
             }
             | {
                 "isBaseline": b["binary"] == base["binary"],
+                "diagnostics": diagnostics(b),
                 "scores": [case["distance"] for case in b["cases"]],
             }
             for b in comparisons

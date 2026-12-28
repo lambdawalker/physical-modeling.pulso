@@ -51,6 +51,15 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
             page.locator("#vel button").last.click()
             assert page.locator('#vel button[aria-pressed=true]').inner_text() == "113"
+            if page.locator('#diagnostics').is_visible():
+                page.locator('#scope button').last.click()
+                assert 'velocity 113' in page.locator('#context').inner_text()
+                if product in ('Dueto', 'Cuero'):
+                    page.locator('#dataset button').nth(1).click()
+                    page.locator('#testVelocity button').last.click()
+                    assert 'velocity 99' in page.locator('#context').inner_text()
+                    assert '—' not in page.locator('#gaps tbody').inner_text()
+                assert page.locator('#reading tbody tr').count() == 7
             page.go_back()
     else:
         assert page.locator("audio").evaluate("async a => {await a.play(); a.pause(); return a.duration > 0}")
