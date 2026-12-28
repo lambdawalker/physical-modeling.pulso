@@ -2789,14 +2789,14 @@
  },
  "Dueto": {
   "current": {
-   "binary": "ae9c73e50c810f62a29677919da2b5fbb05914405362c9727d911e1cd232c8db",
+   "binary": "4daf58aa950ddc65becbc54181d28e42b6649625c9f1a6640742312a4d32a354",
    "cases": [
     {
      "distance": 0.11296946923042783,
      "dynamics": 0.630676611327805,
      "envelope": 0.04892462208660651,
      "gesture": "Macho Sol de Cuba 1",
-     "note": 36,
+     "note": 48,
      "parameters": {
       "Macho Profile": 14
      },
@@ -2873,7 +2873,7 @@
      "dynamics": 0.019679361953121106,
      "envelope": 0.048392182233709245,
      "gesture": "Hembra Sol de Cuba 1",
-     "note": 48,
+     "note": 36,
      "parameters": {
       "Hembra Profile": 30
      },
@@ -2950,7 +2950,7 @@
      "dynamics": 0.5208572772918126,
      "envelope": 0.09571328783528675,
      "gesture": "Macho Sol de Cuba 2",
-     "note": 36,
+     "note": 48,
      "parameters": {
       "Macho Profile": 16
      },
@@ -3027,7 +3027,7 @@
      "dynamics": 0.022749609366854884,
      "envelope": 0.03998148016486136,
      "gesture": "Hembra Sol de Cuba 2",
-     "note": 48,
+     "note": 36,
      "parameters": {
       "Hembra Profile": 32
      },
@@ -3102,7 +3102,7 @@
    ],
    "dirty": false,
    "external": false,
-   "measured": "2026-12-28T02:25:48.050032+00:00",
+   "measured": "2026-12-28T03:18:57.908938+00:00",
    "method": 1,
    "numpy": "2.5.5",
    "plugin": "Dueto",
@@ -3116,8 +3116,8 @@
      16.0
     ]
    },
-   "protocol": "5a3bc286cab07d2083a5f2a52a82c1c82545a38e814e409295ab3903aa445995",
-   "revision": "1cffad28045fd3df6828ec8c65d1aa2615133af1",
+   "protocol": "ad845c7a79b9ceeb2119a5e54fc93b02725ac11ca41afb3a67e4b6a38a86fcec",
+   "revision": "a32b1760cfc73e26a7ac21554cfb9e0c604581e4",
    "verified": {
     "distance": 0.08083155969093402,
     "dynamics": 0.29849071498489843,
@@ -3125,20 +3125,20 @@
     "spectrum": 0.11591124897603858
    }
   },
-  "baseline": "5f5320c291994e93ae61081ad0982046c00170f4a2c5894e38b493003bfefc27",
+  "baseline": "4daf58aa950ddc65becbc54181d28e42b6649625c9f1a6640742312a4d32a354",
   "targets": [
    {
-    "revision": "d5225f97ab36b938b7db11b7d33d001d4665bc40",
-    "binary": "5f5320c291994e93ae61081ad0982046c00170f4a2c5894e38b493003bfefc27",
-    "measured": "2026-12-26T23:56:51.081201+00:00",
+    "revision": "a32b1760cfc73e26a7ac21554cfb9e0c604581e4",
+    "binary": "4daf58aa950ddc65becbc54181d28e42b6649625c9f1a6640742312a4d32a354",
+    "measured": "2026-12-28T03:18:57.908938+00:00",
     "dirty": false,
     "external": false,
     "isBaseline": true,
     "scores": [
      0.11296946923042783,
-     0.1840344759219413,
+     0.05157563068833968,
      0.11052720671043055,
-     0.15997396842992773
+     0.04825393213453801
     ]
    }
   ]

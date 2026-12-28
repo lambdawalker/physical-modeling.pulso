@@ -22,15 +22,15 @@
     "intro": "Play a conga, tumba and quinto with independent control of hand shape, strike position and release."
   },
   "Dueto": {
-    "family": "Bongos & campana",
+    "family": "Bongos",
     "art": "bongos",
     "wav": "Dueto",
     "mid": "Dueto",
     "shot": "Viewport",
-    "track": "Martillo and bell",
-    "parts": 3,
-    "room": 4,
-    "intro": "Move a martillo between two connected heads, then answer the bongos with the bright edge of a campana."
+    "track": "Martillo",
+    "parts": 2,
+    "room": 3,
+    "intro": "Play the low Hembra on the left with Q and the high Macho on the right with A."
   },
   "Chispa": {
     "family": "Timbales",

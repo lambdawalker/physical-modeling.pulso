@@ -9,7 +9,7 @@ Use the factory patch, first part selected and default note layout for these che
 | Foundry | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
 | Madera | Q · 60 | T · 64 | 54–59 | 1–4 and 6–14 | 5 |
 | Cuero | Q · 36 | P · 45 | 30–35 | 1–7 | 8 |
-| Dueto | Q · 36 | P · 45 | 30–35 | 1–3 | 4 |
+| Dueto | Q · 36 | P · 45 | 30–34 | 1–2 | 3 |
 | Chispa | Q · 36 | I · 43 | Play the supplied MIDI file | 1–2 | 3 |
 | Semilla | Q · 36 | I · 43 | Hold U · 42 or J · 50 for rolls | 1–2 | 3 |
 | Surco | Q · 36 | Space · 35 clears all sound | Hold 30–34 for grooves or K · 51 for a roll | 1–2 | 3 |
@@ -28,7 +28,7 @@ A fresh Multi instance sends **One mix** to stereo pair 1. To split it, open **M
 | --- | --- | --- | ---: |
 | Foundry, Madera | Slots 1–13, with Room between primary slots 4 and 5 | 15–27 | 27 |
 | Cuero | Drums 1–7 | 9–15 | 15 |
-| Dueto | Macho, hembra, campana | 5–7 | 7 |
+| Dueto | Hembra, macho | 4–5 | 5 |
 | Chispa | Hembra, macho | 4–5 | 5 |
 | Semilla | Left, right | 4–5 | 5 |
 | Surco | Body, scraper | 4–5 | 5 |
@@ -65,11 +65,11 @@ Compare pressure changes during an open note with pressure set before the strike
 
 ## Dueto
 
-[Parts and controllers](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/README.md#play-and-sequence) · [Coupling and bell](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md) · [Bus tests](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/buses.cpp)
+[Parts and controllers](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/README.md#play-and-sequence) · [Coupling and tuning](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/docs/Model.md) · [Bus tests](https://github.com/lambdawalker/physical-modeling.pulso.bongos/blob/main/Source/tests/buses.cpp)
 
-Play **R E Q W R E A W**. Follow with **X** for martillo and **M** for the bell phrase. MIDI 36, 48 and 60 address macho, hembra and campana. Selecting the bell reuses the top typing row. Check General MIDI mode separately on channel 10.
+Play **F D A S F D Q S**. Press **X** for the two-bar martillo. The left hembra starts at **Q** (MIDI 36–47, controllers on channel 1). The right macho starts at **A** (48–59, channel 2). In General MIDI mode, channel 10 notes 60 and 61 play the high and low drums respectively.
 
-For a coupling change, isolate one struck drum, compare both dry returns with the room off, then test the bell. Check linked and independent profile selection and both handedness settings.
+For a coupling change, isolate one struck drum, compare both dry returns with the room off. Check linked and independent profile selection and both handedness settings.
 
 ## Chispa
 
