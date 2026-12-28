@@ -16,7 +16,7 @@ The [collection page](https://lambdawalker.github.io/physical-modeling.pulso/ben
 
 The teal line follows the current VST. The dashed line and hollow circles show the same selection from the baseline or the chosen earlier build. When those measurements are unavailable, the comparison is the full group average across all velocities. The legend identifies the comparison and flags identical profiles. The recordings define the center of the plot.
 
-Point colors use the normalized gap on each axis. Green covers 0–10%, amber covers gaps above 10% and below 20%, blue covers 20–35%, and red covers gaps above 35%. A gap of 0.25 is 25% of that axis’s scale. For example, on resonance loss this means a 15 dB difference. Colors stay fixed when the plot rescales.
+Point colors use the normalized gap on each axis. Green covers 0–10%, blue covers gaps above 10% and below 20%, amber covers 20–35%, and red covers gaps above 35%. A gap of 0.25 is 25% of that axis’s scale. For example, on resonance loss this means a 15 dB difference. Colors stay fixed when the plot rescales.
 
 Missing peaks leave an open shape. Four linear rings end at the next quarter unit that contains both shapes. Switch on **Fixed scale** for a constant 0–1 range.
 
