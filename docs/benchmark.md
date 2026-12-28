@@ -63,6 +63,13 @@ python3 Pulso/tools/benchmark/summary.py --tolerance 0.002 --fail-on-regression
 
 By default a stroke change greater than 0.005 flags a regression. Negative deltas indicate improvement. The tolerance is a review threshold, with no claim of perceptual significance. Use the tolerance appropriate to your project. A regression returns status 1 with the flag, including provisional cases. Invalid inputs return an error separately. For another build pass one product with `--bin-dir` pointing to the directory containing its bundle and `--revision` naming a local commit. These external reports stay in history without taking over as the current workspace build.
 
+To check an absolute target across the saved HTML reports, run
+`uv run Pulso/tools/benchmark/limit.py Cuero Dueto --limit 0.13`
+from the workspace parent. The check requires complete velocity coverage
+for every verified stroke and fails if any stroke mean or individual
+velocity exceeds the limit. It works offline. Run the benchmark first
+to test a new binary.
+
 ### Recover recordings on a new machine
 
 Set `PULSO_RECORDINGS_URL` using a private environment variable or a hidden prompt on a trusted network. The path includes the service credential. Use a protected connection if going beyond that network. The runner requests indexed WAVs through the MCP read tool. The following uses Bash.

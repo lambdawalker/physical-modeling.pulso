@@ -4,7 +4,7 @@
 
 ## Make the first screen playable
 
-Use [Cuero's editor](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Editor.cpp) as a working example. Check the [profile picker](https://raw.githubusercontent.com/lambdawalker/physical-modeling.pulso.congas/main/Screenshots/Profiles.png) and [step editor](https://raw.githubusercontent.com/lambdawalker/physical-modeling.pulso.congas/main/Screenshots/Steps.png) for secondary views. Adapt the layout to the instrument.
+Use [Cuero's editor](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/Editor.cpp) as a working example. Check [Dueto's profile picker](https://raw.githubusercontent.com/lambdawalker/physical-modeling.pulso.bongos/main/Screenshots/Profiles.png) and [Cuero's step editor](https://raw.githubusercontent.com/lambdawalker/physical-modeling.pulso.congas/main/Screenshots/Steps.png) for secondary views. Adapt the layout to the instrument.
 
 ![Cuero with the selected drum, 3D stage, Play controls and slim keyboard](https://raw.githubusercontent.com/lambdawalker/physical-modeling.pulso.congas/main/Screenshots/Viewport.png)
 

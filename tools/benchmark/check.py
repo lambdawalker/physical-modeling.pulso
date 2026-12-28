@@ -9,6 +9,7 @@ from unittest.mock import patch
 import bench
 import numpy as np
 import summary
+import limit
 
 
 def signal(frequency=880, delay=0, stretch=1):
@@ -66,6 +67,24 @@ class Metrics(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "checksum"):
                 bench.acquire(repo, [case], None)
+
+    def test_velocity_limit(self):
+        case = dict(preset="pair", source=48, note=48, parameters={}, verified=True,
+                    gesture="low", reference="open", distance=0.1,
+                    values=[dict(velocity=43, distance=0.05), dict(velocity=85, distance=0.15)])
+        run = dict(plugin="Dueto", revision="test", protocol="fixed",
+                   verified={"distance": 0.1}, cases=[case])
+        with TemporaryDirectory() as tmp, patch.object(limit, "measurements", return_value={"current": run}):
+            folder = Path(tmp)
+            (folder / "baseline.json").write_text(json.dumps(run))
+            (folder / "index.html").touch()
+            self.assertEqual(limit.check(folder, 0.15), [])
+            errors = limit.check(folder, 0.13)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("85", errors[0])
+            case["values"].pop()
+            with self.assertRaisesRegex(ValueError, "coverage"):
+                limit.check(folder, 0.13)
 
     def test_regression_survives_averaging(self):
         base = {"plugin": "x", "protocol": "a", "verified": {"distance": 0.4}}
