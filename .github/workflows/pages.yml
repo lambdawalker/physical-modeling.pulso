@@ -9,6 +9,7 @@ on:
       - 'README.md'
       - 'tools/pages/**'
       - 'tools/benchmark/template.html'
+      - 'tools/benchmark/radar.html'
       - 'tools/workspace.py'
   pull_request:
     paths: *pages

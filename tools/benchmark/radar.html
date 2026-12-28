@@ -1,0 +1,163 @@
+<style>
+#radar{--sea:#69e1bc;--hint:#b2c2cc;--rule:#343f47;--golden:#ffc17c;--panel:#151c21;margin:18px 0 24px;background:var(--panel);color:#edf4f4;border:1px solid var(--rule);border-radius:16px;overflow:hidden;font:14px/1.45 system-ui,sans-serif}
+#radar *{box-sizing:border-box}
+#radar .rad-head,#radar .rad-foot,#radar .rad-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+#radar .rad-head{justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--rule)}
+#radar h2{margin:0;font-size:21px;letter-spacing:-.025em}
+#radar .rad-controls{max-width:100%}
+#radar select{min-width:0;max-width:min(100%,390px);text-overflow:ellipsis;padding:8px 10px;font:inherit;background:#202a31;border:1px solid #47535e;border-radius:7px;color:#edf4f4}
+#radar .rad-body{display:grid;grid-template-columns:1.28fr 1fr;align-items:center}
+#radar .rad-plot{min-width:0;background:radial-gradient(closest-side,#1c3335,transparent)}
+#radar svg{display:block;margin:auto;width:100%;max-width:630px;height:auto;overflow:visible}
+#radar svg text{font:500 14px system-ui,sans-serif;fill:#cedde2}
+#radar .rad-list{padding:16px 28px 16px 8px}
+#radar .rad-list button{display:grid;align-items:center;grid-template-columns:minmax(120px,1fr) minmax(20px,.85fr) 55px;gap:10px;width:100%;border:none;border-bottom:1px solid #29363d;background:none;border-radius:0;font:inherit;line-height:1.2;text-align:left;color:#dce6e9;padding:9px 6px;cursor:pointer}
+#radar .rad-list button:is([aria-pressed=true],:hover,:focus-visible){color:var(--sea);background:#1e3436}
+#radar .rad-list b{font:14px ui-monospace,monospace;text-align:right}
+#radar .rad-list i{height:5px;border-radius:4px;background:#344149;position:relative}
+#radar .rad-list em{display:block;position:absolute;top:-3px;width:2px;height:11px;background:var(--golden)}
+#radar .rad-list u{background:var(--sea);border-radius:4px;display:block;height:100%}
+#radar .rad-key{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;margin:0 0 8px 6px;font-size:12px;color:var(--hint)}
+#radar .rad-key span:before{content:"";display:inline-block;width:18px;margin-right:7px;vertical-align:middle;border-top:3px solid var(--sea)}
+#radar .rad-key span+span:before{border-top:2px dashed var(--golden)}
+#radar .rad-foot{border-top:1px solid var(--rule);padding:12px 22px;justify-content:space-between;color:var(--hint);font-size:13px}
+#radar label{cursor:pointer}
+#radar input{accent-color:var(--sea);vertical-align:middle}
+#radar .rad-caption{font-size:13px;color:var(--hint);padding:9px 6px 0;min-height:50px}
+#radar .rad-caption strong{color:var(--sea)}
+#radar .rad-about{color:var(--hint);font-size:13px;margin-top:4px}
+#radar .rad-target{stroke:var(--sea);stroke-width:2.5;fill:#69e1bc33}
+@media(max-width:850px){
+ #radar .rad-body{grid-template-columns:minmax(0,1fr)}
+ #radar .rad-list{padding:0 12px 12px}
+ #radar .rad-head,#radar .rad-foot{padding:14px}
+ #radar svg{max-width:535px}
+}
+@media(max-width:500px){
+ #radar .rad-list button{font-size:13px;gap:5px}
+ #radar svg text{font-size:18px}
+ #radar .rad-controls{gap:6px}
+ #radar select{font-size:13px}
+}
+</style>
+<div id="radar" aria-label="Acoustic error profile">
+  <div class="rad-head">
+    <div><h2>Acoustic profile</h2><div class="rad-about">Nine gaps from the recordings. Closer to the center is better.</div></div>
+    <div class="rad-controls"><select id="radarCase" aria-label="Acoustic profile"></select><select id="radarVelocity" aria-label="Radar velocity"></select></div>
+  </div>
+  <div class="rad-body">
+    <div class="rad-plot"><svg viewBox="0 0 570 420" role="img" aria-label="Radar of acoustic errors, with exact values in the adjoining list"></svg></div>
+    <div class="rad-list">
+      <div class="rad-key"></div><div class="rad-axes"></div>
+      <div class="rad-caption" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="rad-foot"><span class="rad-range"></span><label><input type="checkbox" id="unitScale"> Fixed scale from 0 to 1</label></div>
+</div>
+<script>
+'use strict';
+const drawRadar = (()=>{
+  const axes=[
+    ['spectrum','Spectrum','Spectrum','Where the energy falls across frequencies.'],
+    ['envelope','Envelope','Envelope','How the total energy rises and fades in 5 ms steps.'],
+    ['attack','Attack','First 20 ms','How the frequencies change during initial contact.'],
+    ['evolution','Evolution','Time and frequency','How the sound changes across frequency bands over 1.5 seconds.'],
+    ['auditory','Auditory','Auditory bands','Compressed band energy gives quieter detail more influence.'],
+    ['peaks','Peaks','Peak frequencies','Frequency differences relative to the higher frequency in each matched pair.'],
+    ['decay','Decay','Resonance loss','Difference in peak loss by 80–120 ms, scaled to 60 dB.'],
+    ['dynamics','Dynamics','Velocity response','Level changes across the whole velocity curve, scaled to 18 dB.'],
+    ['variation','Variation','Hit variation','Difference in the spread of repeated hits at the same velocity.']
+  ];
+  const root=document.getElementById('radar'),find=s=>root.querySelector(s);
+  const svg=find('svg'), ns=svg.namespaceURI;
+  function add(tag,attrs,text){
+    const el=document.createElementNS(ns,tag);
+    for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+    if(text!==undefined)el.textContent=text;
+    svg.append(el);
+    return el;
+  }
+  const avg=(rows,k)=>{
+    const a=rows.map(row=>row[k]).filter(Number.isFinite);
+    return a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+  };
+  const point=(i,r)=>{
+    const a=i*2*Math.PI/axes.length;
+    return [285+Math.sin(a)*r,209-Math.cos(a)*r];
+  };
+  const num=v=>v==null?'—':v.toFixed(3);
+  const fmt=v=>String(+v.toFixed(4));
+  const buttons=axes.map((axis,i)=>{
+    const el=document.createElement('button');
+    el.type='button';
+    el.innerHTML='<span>'+axis[2]+'</span><i><u></u><em></em></i><b></b>';
+    find('.rad-axes').append(el);
+    return el;
+  });
+  let focus=null;
+  return function draw(rows,name,overlay=[],comparison=''){
+    const values=axes.map(([k])=>avg(rows,k)),prior=axes.map(([k])=>avg(overlay,k));
+    const max=Math.max(...values,...prior);
+    const cap=find('input').checked?1:Math.min(1,Math.max(.25,Math.ceil(max*4)/4));
+    find('input').onchange=()=>draw(rows,name,overlay,comparison);
+    find('.rad-range').textContent='Center 0   ·   Rings '+[1,2,3,4].map(i=>fmt(cap*i/4)).join('  /  ');
+    find('.rad-key').replaceChildren();
+    for(const title of [name,comparison].filter(Boolean)){
+      const el=document.createElement('span');el.textContent=title;find('.rad-key').append(el);
+    }
+    svg.replaceChildren();
+    for(let j=4;j>=1;j--){
+      add('polygon',{points:axes.map((_,i)=>point(i,j*40)).join(' '),stroke:j===4?'#68818b':'#40535d',fill:'none'});
+    }
+    const labels=axes.map(([,label],i)=>{
+      const [x,y]=point(i,160), [tx,ty]=point(i,181);
+      add('line',{x1:285,y1:209,x2:x,y2:y,stroke:'#40535d'});
+      return add('text',{x:tx,y:ty+5,'text-anchor':i===0?'middle':tx>285?'start':'end'},label);
+    });
+    function trace(a,old){
+      const points=a.map((v,i)=>v==null?null:point(i,v*160/cap));
+      if(points.every(Boolean)){
+        add('polygon',old?{points:points.join(' '),stroke:'#ffc17c','stroke-dasharray':'6 4','stroke-width':2,fill:'none'}:
+                      {points:points.join(' '),class:'rad-target'});
+      }else{
+        // Leave missing measurements open. A missing peak is not a perfect match.
+        points.forEach((p,i)=>{
+          const q=points[(i+1)%points.length];
+          if(p&&q)add('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:old?'#ffc17c':'#69e1bc','stroke-width':2});
+        });
+      }
+      return points.map((p,i)=>{
+        if(!p)return null;
+        const dot=add('circle',{cx:p[0],cy:p[1],r:old?3:4.8,fill:old?'#ffc17c':'#69e1bc',stroke:'#101418','stroke-width':1.5});
+        const title=document.createElementNS(ns,'title');title.textContent=axes[i][2]+' · '+num(a[i]);dot.append(title);
+        return dot;
+      });
+    }
+    if(overlay.length)trace(prior,true);
+    const dots=trace(values,false);
+    function explain(i){
+      buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(i===j));
+        labels[j].style.fill=i===j?'#69e1bc':'';
+        if(dots[j])dots[j].setAttribute('r',i===j?7:4.8);
+      });
+      const caption=find('.rad-caption'), title=document.createElement('strong');
+      title.textContent=axes[i][2]+'  ';
+      const other=prior[i]==null?'':' · '+comparison+' '+num(prior[i]);
+      caption.replaceChildren(title,axes[i][3]+other);
+    }
+    buttons.forEach((button,i)=>{
+      const value=values[i], other=prior[i];
+      button.querySelector('b').textContent=num(value);
+      button.querySelector('u').style.width=(value??0)*100/cap+'%';
+      const marker=button.querySelector('em');
+      marker.style.display=other==null?'none':'block';marker.style.left=other*100/cap+'%';
+      button.onclick=()=>{focus=i;explain(i)};
+      for(const el of [dots[i],labels[i]].filter(Boolean)){
+        el.style.cursor='pointer';el.onclick=button.onclick;
+      }
+    });
+    explain(focus??Math.max(0,values.indexOf(Math.max(...values))));
+  };
+})();
+</script>

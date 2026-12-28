@@ -1,4 +1,4 @@
-"""Pulso v2 diagnostics. The original acoustic distance remains a separate metric."""
+"""Pulso acoustic profile. The original acoustic distance remains a separate metric."""
 
 import itertools
 from functools import lru_cache
@@ -96,9 +96,16 @@ def modal_gap(a, b):
         costs = []
         for f, loss, power in x:
             other, decay, _ = min(y, key=lambda p: abs(p[0] - f))
-            costs.append([abs(f - other), abs(loss - decay), power])
+            costs.append(
+                [
+                    abs(f - other),
+                    abs(loss - decay),
+                    abs(f - other) / max(f, other),
+                    power,
+                ]
+            )
         vals = np.array(costs)
-        return np.average(vals[:, :2], weights=vals[:, 2], axis=0)
+        return np.average(vals[:, :3], weights=vals[:, 3], axis=0)
 
     return 0.5 * (directional(a, b) + directional(b, a))
 
@@ -114,7 +121,7 @@ def compare(ref, vst):
     modes = [
         modal_gap(a["modes"], b["modes"]) for a, b in pairs if a["modes"] and b["modes"]
     ]
-    for i, key in enumerate(("mode_hz", "loss_db")):
+    for i, key in enumerate(("mode_hz", "loss_db", "relative_peak")):
         out[key] = median(m[i] for m in modes)
     for prefix, group in (("ref_", ref), ("", vst)):
         for key in PAIRS:
@@ -135,3 +142,25 @@ def means(rows):
         values = [v[key] for v in rows if v[key] is not None]
         result[key] = float(np.mean(values)) if values else None
     return result
+
+
+def profiles(rows):
+    """Nine independent errors on [0,1]. Dynamics needs the whole velocity curve."""
+    loud = rows[-1]
+    offset = loud["db"] - loud["ref_db"]
+    dynamics = np.mean(
+        [min(1.0, abs(r["db"] - r["ref_db"] - offset) / 18) for r in rows[:-1]]
+    )
+    for r in rows:
+        a = r["acoustic"]
+        r["radar"] = {
+            "spectrum": r["spectrum"],
+            "envelope": r["envelope"],
+            "attack": a["attack"],
+            "evolution": a["evolution"],
+            "auditory": a["auditory"],
+            "peaks": a["relative_peak"],
+            "decay": None if a["loss_db"] is None else min(1.0, a["loss_db"] / 60),
+            "dynamics": float(dynamics),
+            "variation": a["variation"],
+        }

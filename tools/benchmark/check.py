@@ -61,6 +61,32 @@ class AcousticDetail(unittest.TestCase):
         b[:14400] = a[:14400]
         self.assertEqual(acoustics.gap(first["attack"], self.hit(b)["attack"]), 0)
 
+    def test_radar_axes(self):
+        a, b = self.hit(signal()), self.hit(signal(1760))
+        acoustic = acoustics.compare([a] * 3, [b] * 3)
+        self.assertAlmostEqual(acoustic["relative_peak"], 0.5, delta=0.005)
+        rows = [
+            {
+                "spectrum": 0.2,
+                "envelope": 0.1,
+                "acoustic": acoustic,
+                "db": v,
+                "ref_db": v + gain,
+            }
+            for v, gain in [(-30, 27), (-18, 9), (-10, 0)]
+        ]
+        acoustics.profiles(rows)
+        for row in rows:
+            axes = row["radar"]
+            self.assertEqual(len(axes), 9)
+            self.assertTrue(all(0 <= val <= 1 for val in axes.values()))
+            self.assertAlmostEqual(axes["dynamics"], 0.75)
+            self.assertNotIn("side", axes)
+        acoustic.update(relative_peak=None, loss_db=None)
+        acoustics.profiles(rows)
+        self.assertIsNone(rows[0]["radar"]["peaks"])
+        self.assertIsNone(rows[0]["radar"]["decay"])
+
     def test_separate_validation_inventory(self):
         with (
             TemporaryDirectory() as tmp,

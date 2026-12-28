@@ -29,7 +29,7 @@ ROOT = HERE.parents[2]
 RATE = 48000
 VELOCITIES = [43, 85, 113]
 TAKES = [1, 2, 3]
-VERSION = 1
+VERSION = 3
 LABELS = ["spectrum", "envelope", "dynamics"]
 METRICS = ["distance", *LABELS]
 PARTS = ["Chispa", "Cuero", "Dueto", "Foundry", "Madera", "Semilla", "Surco"]
@@ -441,7 +441,10 @@ def report(folder, result, base, path):
     lines = [
         f"# {result['plugin']} · reference comparison",
         "",
-        "Lower distances indicate a closer match. A negative change is an improvement.",
+        "[Explore the nine-axis radar](index.html) · [Reference mapping](cases.json)",
+        "",
+        "Each axis measures a separate gap. The center means a match. The distance below summarizes spectrum, envelope and velocity response only. Stereo measurements are descriptive.",
+        "",
         f"Measured {result['measured']} · source `{result['revision'][:12]}` · plug-in SHA-256 `{result['binary']}`",
         "",
         "| Reference subset | Cases | Baseline | Current | Change | Spectrum | Envelope | Dynamics (dB) |",
@@ -477,9 +480,9 @@ def report(folder, result, base, path):
             "",
             "## Reproduce",
             "",
-            "Run `python3 Pulso/tools/benchmark/bench.py "
+            "Run `Pulso/tools/benchmark/run "
             + result["plugin"]
-            + "` from the workspace parent with NumPy available. [Benchmark guide](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/benchmark.md) · [Mapping](cases.json) · [Baseline](baseline.json) · [Checksums](references.json)",
+            + "` from the workspace parent with uv and a C++20 compiler available. [Benchmark guide](https://github.com/lambdawalker/physical-modeling.pulso/blob/main/docs/benchmark.md) · [Mapping](cases.json) · [Baseline](baseline.json) · [Checksums](references.json)",
             "",
         ]
     )
@@ -551,6 +554,7 @@ def measure(impl, folder, case, velocities):
         row["unique_reference_files"] = len(set(recordings))
         row["acoustic"] = acoustics.compare(*detailed)
         rows.append(row)
+    acoustics.profiles(rows)
     return rows
 
 

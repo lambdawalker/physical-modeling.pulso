@@ -41,6 +41,16 @@ with sync_playwright() as playwright:
             page.set_viewport_size({"width": width, "height": 850})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"preview/benchmarks-{width}.png", full_page=True)
+        assert page.locator("#radar .rad-axes button").count() == 9
+        for index in range(page.locator("#radarCase option").count()):
+            page.select_option("#radarCase", index=index)
+            name_on_chart = page.locator("#radarCase option:checked").inner_text().split()[0]
+            assert name_on_chart in page.locator("#openProfile").inner_text()
+            assert page.locator("#radar polygon.rad-target").count() == 1
+        page.select_option("#radarVelocity", "43")
+        assert page.locator("#radar .rad-key span").count() == 2
+        page.check("#unitScale")
+        assert page.locator("#radar .rad-range").inner_text().endswith(" / 1")
         for index in range(7):
             card = page.locator(".result").nth(index)
             product = card.locator("h2").inner_text().split()[0]
@@ -49,6 +59,11 @@ with sync_playwright() as playwright:
             assert page.locator("h1").inner_text() == product
             assert page.locator("#score").inner_text() == expected
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
+            assert page.locator("#radar .rad-axes b").count() == 9
+            page.select_option("#radarCase", index=1)
+            assert page.locator("#radar .rad-key span").count() == 2
+            page.locator("#radar .rad-list button").first.click()
+            assert "Spectrum" in page.locator("#radar .rad-caption").inner_text()
             page.locator("#vel button").last.click()
             assert page.locator('#vel button[aria-pressed=true]').inner_text() == "113"
             if page.locator('#diagnostics').is_visible():
@@ -58,7 +73,8 @@ with sync_playwright() as playwright:
                     page.locator('#dataset button').nth(1).click()
                     page.locator('#testVelocity button').last.click()
                     assert 'velocity 99' in page.locator('#context').inner_text()
-                    assert '—' not in page.locator('#gaps tbody').inner_text()
+                    assert page.locator('#radarVelocity').input_value() == "99"
+                    assert page.locator('#gaps tbody tr').count() == 6
                 assert page.locator('#reading tbody tr').count() == 7
             page.go_back()
     else:

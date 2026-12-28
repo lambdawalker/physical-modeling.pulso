@@ -1,22 +1,44 @@
 <section class="results">
-<small>Pulso / Acoustic measurements</small>
+<small>Pulso / Stereo VST3</small>
 <h1>Sound benchmarks</h1>
-<p>Compare the stereo VST3s with recorded percussion. Select an instrument to inspect individual strokes at three velocities and compare builds.</p>
-<div class="facts"><strong>$products instruments</strong><strong>$count comparisons</strong><strong>$recordings recordings</strong></div>
-<div class="scoring"><h2>Distance to the reference</h2>
-<p>Lower means closer. Compare each instrument with its own history. Different instruments use different strokes and reference sets.</p></div>
+<div class="facts"><strong>$products instruments</strong><strong>$count strokes</strong><strong>$recordings main recordings</strong></div>
+$radar
+<a id="openProfile" href="cuero/index.html">Inspect Cuero strokes →</a>
+<script id="profiles" type="application/json">$profiles</script>
+<script>
+{
+  const data=JSON.parse(document.getElementById('profiles').textContent);
+  const product=document.getElementById('radarCase'),velocity=document.getElementById('radarVelocity');
+  for(const group of data)product.add(new Option(group.title,String(product.length)));
+  product.value=String(data.findIndex(g=>g.product==='Cuero'));
+  velocity.add(new Option('All velocities','all'));
+  for(const v of data[0].velocities)velocity.add(new Option('Velocity '+v,v));
+  function redraw(){
+    const group=data[product.value], rows=group.rows, v=velocity.value;
+    const selected=v==='all'?rows:rows.filter(row=>row.velocity===Number(v));
+    drawRadar(selected,group.title+(v==='all'?'':' · '+v),v==='all'?[]:rows,v==='all'?'':'All velocities');
+    document.getElementById('openProfile').href=group.product.toLowerCase()+'/index.html';
+    document.getElementById('openProfile').textContent='Inspect '+group.product+' strokes →';
+  }
+  product.onchange=velocity.onchange=redraw;
+  redraw();
+}
+</script>
+<div class="scoring"><h2>Instrument reports</h2>
+<p>Choose a report to isolate a stroke or inspect stereo measurements. The numbers here summarize spectrum, envelope and dynamics. The radar shows nine errors independently.</p></div>
 <div class="results-list">$cards</div>
 </section>
 <section id="method">
 <small>Reading the results</small>
-<h2>What moves the score?</h2>
-<p>The distance runs from 0 to 1. A closer match in tone, timing or velocity response brings it down. Each comparison uses three recorded takes and three stereo VST3 renders at each of MIDI velocities 43, 85 and 113.</p>
-<p>Open an instrument and look under Acoustic detail to compare the first 20 ms, changing resonances, auditory bands, hit variation and stereo image. Cuero and Dueto include extra checks at velocities 57 and 99. All of these readings are separate from the original score.</p>
+<h2>How to read the radar</h2>
+<p>The center means a match. The outer ring adjusts in steps of 0.25. Select Fixed scale to keep a 0–1 range. Select a spoke or its name for the definition. The dashed outline compares one velocity with the average for that instrument. Velocity response always uses the full curve.</p>
+<p>Peak error measures relative frequency differences. Decay and velocity response use 60 dB and 18 dB as full scale. Other axes compare energy distributions or differences between repeated hits. Stereo measurements remain separate because the original microphone positions are unknown.</p>
+<h2>Three-part distance</h2>
+<p>Lower means closer. Each stroke uses three recorded takes and three stereo renders at MIDI velocities 43, 85 and 113. Cuero and Dueto include extra checks at 57 and 99 in their reports.</p>
 <div class="steps">
 <article><h3>Spectrum · 50%</h3><p>How energy spreads across frequencies, from the low body of a drum to the high ring of a bell.</p></article>
 <article><h3>Envelope · 35%</h3><p>How energy builds and fades during the first 1.5 seconds after the sound begins.</p></article>
 <article><h3>Dynamics · 15%</h3><p>How much softer the two lighter strokes are relative to the strongest one.</p></article>
 </div>
-<p><b class="verified">Verified · $verified</b> cases use an articulation identified by the recording service. <b class="provisional">Provisional · $other</b> cases use an inferred match. Check the gesture and instrument before drawing conclusions about tuning.</p>
-<p>These measurements describe the builds identified above. Some of the recordings were also used to tune the models. Listen alongside the numbers when deciding how to tune a model.</p>
+<p><b class="verified">Verified · $verified</b> cases use an articulation identified by the recording service. <b class="provisional">Provisional · $other</b> cases use an inferred match. Each instrument has its own reference set. Some recordings informed calibration.</p>
 </section>

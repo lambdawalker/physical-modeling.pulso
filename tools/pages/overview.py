@@ -14,6 +14,9 @@ def render(out, catalog, header, footer, guide):
     if records.keys() != catalog.keys():
         raise ValueError("Refresh the complete collection with tools/pages/scores.py")
     template = (HERE.parent / "benchmark/template.html").read_text()
+    radar = (HERE.parent / "benchmark/radar.html").read_text()
+    template = template.replace("@@RADAR@@", radar)
+    profiles = []
     folder = out / "benchmark"
     folder.mkdir(exist_ok=True)
     cards = []
@@ -56,7 +59,20 @@ def render(out, catalog, header, footer, guide):
         for key in ("verified", "provisional"):
             if key not in run:
                 continue
-            n = sum(c["verified"] == (key == "verified") for c in cases)
+            subset = [c for c in cases if c["verified"] == (key == "verified")]
+            n = len(subset)
+            profiles.append(
+                {
+                    "product": name,
+                    "title": name + " · " + instrument["family"] + " · " + key,
+                    "velocities": [row["velocity"] for row in subset[0]["values"]],
+                    "rows": [
+                        dict(row["radar"], velocity=row["velocity"])
+                        for c in subset
+                        for row in c["values"]
+                    ],
+                }
+            )
             value = run[key]["distance"]
             scores.append(
                 f'<div class="{key}"><span>{key.capitalize()} · {n}</span>'
@@ -70,6 +86,10 @@ def render(out, catalog, header, footer, guide):
             f'<div class="scores">{"".join(scores)}</div></a>'
         )
     body = Template((HERE / "overview.html").read_text()).substitute(
+        radar=radar,
+        profiles=json.dumps(profiles, allow_nan=False, separators=(",", ":")).replace(
+            "<", r"\u003c"
+        ),
         count=count,
         verified=verified,
         other=count - verified,

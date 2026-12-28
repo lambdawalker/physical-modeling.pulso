@@ -6,26 +6,32 @@
 
 ## Open the interactive report
 
-Open `benchmark/index.html` at the root of any instrument checkout in a browser. It works over a local file URL with its model preview, measurements and controls embedded. The report shows the latest workspace build. Use **Compare with** to choose the baseline or another measured binary. Click a stroke, then select velocity 43, 85 or 113 to inspect its individual measurements. In Madera, switch between the verified and provisional groups. **Export CSV** includes every case and velocity in the instrument.
+Open `benchmark/index.html` at the root of any instrument checkout in a browser. It works over a local file URL with its model preview, measurements and controls embedded. The report shows the latest workspace build. Once a different build has been measured, **Compare with** shows the baseline and any other compatible builds. Click a stroke, then select velocity 43, 85 or 113 to inspect its individual measurements. In Madera, switch between the verified and provisional groups. **Export CSV** includes every case and velocity in the instrument.
 
 A successful run refreshes the HTML. To regenerate the reports from saved numbers, run `python3 Pulso/tools/benchmark/report.py` from the workspace parent. Append a product name to refresh just that report. The generator uses Python 3.11+, the sibling Art gallery PNGs and the stored JSON files. It runs offline without loading audio or plug-ins.
 
-## Acoustic detail v2
+## Read the nine-axis radar
 
-Open **Acoustic detail** below the stroke table. The first view averages the current reference group. Choose **Selected hit** to follow the selected stroke and velocity. **Compare with** changes the build used for the difference columns. Lower gaps are closer. The panel displays a dash when a build lacks compatible measurements. The original score, its three weights, the 0.13 limit and the original reference hashes stay fixed.
+The [collection page](https://lambdawalker.github.io/physical-modeling.pulso/benchmark/) lets you select an instrument and velocity. Individual instrument reports also offer a stroke selector and, where available, extra velocities or an independent session. The first view averages the selected reference group. Each axis shows a gap, with an exact match at the center. Select a point or row to read its definition. The largest gap is highlighted initially.
+
+The teal polygon follows the selection. When inspecting a single stroke or velocity the dashed outline shows the full group average. Once a different build is available in the instrument report, the dashed outline instead follows the requested build for the same selection. The legend identifies the comparison. Missing peaks leave an open shape. Four linear rings end at the next quarter unit that contains both shapes. Switch on **Fixed scale** for a constant 0–1 range.
+
+The radar keeps all nine measurements separate. The three-part distance and the 0.13 check continue to use the main recordings and their original weights. A large gap on one spoke can still occur on a stroke that meets this check. The numeric table below the chart gives further context in Hz and dB.
 
 The [analysis code](../tools/benchmark/acoustics.py) uses the original onset alignment and stereo channel powers. For each velocity, shape comparisons use the median of nine cross-pairs. The group average gives each stroke and velocity equal weight.
 
 | Reading | How to interpret it |
 |---|---|
+| Spectrum and envelope | The same two Hellinger distances used in the three-part score. |
+| Velocity response | For each softer velocity, measure the absolute level mismatch relative to the loudest strike, divide by 18 dB, cap at one and average. This axis describes the full velocity curve even in single-velocity view. The scalar score also includes the zero-error loudest anchor. |
 | Time and frequency | Hellinger distance between energy maps on triangular bands spaced one ERB-rate unit apart, from 45 Hz to 18 kHz. A 2,048-sample Hann window advances every 10 ms. This can detect a partial that rings too early. |
 | Attack | A separate map of the first 20 ms uses a 4 ms window and 1 ms hop. Attack peak gives the midpoint of the strongest 1 ms interval. |
 | Auditory bands | The same long map with relative power below −60 dB removed and the remainder raised to 0.3 before normalization. This emphasizes quieter details. Treat it as a hearing-inspired proxy. Listening tests are still needed. |
-| Peak frequency and loss | Up to three strong peaks at least 40 Hz apart in the first 80 ms, matched in both directions by nearest frequency and weighted by power. Each peak's loss compares 0–40 with 80–120 ms at its own frequency, with a 60 dB floor. The strongest peak is listed separately. Noise, very short hits and beating can make the peaks unreliable. |
+| Peak frequency and loss | Up to three strong peaks at least 40 Hz apart in the first 80 ms, matched in both directions by nearest frequency and weighted by power. Each peak's loss compares 0–40 with 80–120 ms at its own frequency, with a 60 dB floor. The radar uses the absolute frequency difference divided by the higher frequency for each matched pair. The loss mismatch is scaled to 60 dB and capped at one. The strongest peak is listed separately. Noise, very short hits and beating can make the peaks unreliable. |
 | Hit variation | Compare the median time-frequency distance between the three takes within each source. A small gap means similar amounts of variation. Repeated sampler layers can lower the reference spread. |
 | Stereo | Right versus left power in dB, side energy as a percentage of total mid/side energy and zero-lag channel correlation. A centered mono signal gives 0 dB, 0% side and +1 correlation. Panning alone can add side energy. Original microphone positions are unknown. Never infer distance or angle from these values alone. |
 
-The v2 analysis code has its own fingerprint. Runs keep per-velocity measurements, and the HTML and CSV carry the results offline. The CSV dataset column identifies the main, extra or separate recordings. Only main takes contribute to the original score. When the first baseline predates v2, select a previous measured build to compare the new readings. The latest saved HTML provides the current measurement on a checkout without local runs. Each instrument's original numerical baseline is retained.
+Protocol 3 starts a new series from the current builds. The report and CSV include the nine normalized errors per stroke and velocity. The dataset column identifies main, extra and separate recordings. The analysis fingerprint and validation checksums protect comparisons across runs. When local run files are absent, the saved HTML supplies the latest published measurement.
 
 ### Extra velocities and separate sessions
 
@@ -33,37 +39,26 @@ Cuero and Dueto have a second locked inventory in `benchmark/check.json`. It cov
 
 For independent validation, obtain another recording session with known strokes, velocities and matching instruments. Before fitting, put the full set in `benchmark/private/session/`, using the main inventory filenames, velocities, timing and format. Use separate stereo 48 kHz, 24-bit PCM WAVs of two seconds each with the strike at 100 ms. The next run checks every file, rejects exact reuse across collections, saves `session.json` checksums and exposes **Separate session**. Session recordings are local only. A checksum cannot certify independence, so keep the recording provenance and exclusions with the private audio. Never tune against a reserved session. Comparing builds requires identical validation inventories.
 
-## First measurements
+## Current baseline
 
 The 80 cases cover 720 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.
 
 | Instrument | Cases | Service labels | Distance ↓ | Spectrum ↓ | Envelope ↓ | Dynamics error ↓ | Largest mismatch in this group |
 |---|---:|---|---:|---:|---:|---:|---|
-| `Chispa/benchmark/README.md` | 6 | Verified | 0.2601 | 0.399 | 0.141 | 1.38 dB | Set 2, high open |
-| `Cuero/benchmark/README.md` | 18 | Verified | 0.2959 | 0.316 | 0.313 | 3.40 dB | Set 2, muted quinto |
-| `Dueto/benchmark/README.md` | 4 | Verified | 0.1419 | 0.204 | 0.105 | 0.34 dB | Set 1, low open |
-| `Madera/benchmark/README.md` | 4 | Verified | 0.5468 | 0.886 | 0.200 | 4.04 dB | Bongos 2, clave |
-| Madera | 8 | Provisional | 0.5578 | 0.922 | 0.220 | 2.35 dB | Hand Percussion 2, clave |
-| `Foundry/benchmark/README.md` | 16 | Provisional | 0.2571 | 0.288 | 0.266 | 2.41 dB | Timbales 3, bell body candidate |
-| `Semilla/benchmark/README.md` | 18 | Provisional | 0.3015 | 0.271 | 0.433 | 1.71 dB | Hand Percussion 2, maraca accent candidate |
-| `Surco/benchmark/README.md` | 6 | Provisional | 0.3986 | 0.313 | 0.674 | 0.75 dB | Hand Percussion 3, first güiro gesture |
+| `Chispa/benchmark/README.md` | 6 | Verified | 0.26008 | 0.399 | 0.141 | 1.38 dB | timbales-set-2, Timbale high open |
+| `Cuero/benchmark/README.md` | 18 | Verified | 0.07964 | 0.093 | 0.081 | 0.60 dB | conga-set-3, Conga mute |
+| `Dueto/benchmark/README.md` | 4 | Verified | 0.07635 | 0.114 | 0.048 | 0.32 dB | bongos-set-1, Bongo high open |
+| `Madera/benchmark/README.md` | 4 | Verified | 0.54683 | 0.886 | 0.200 | 4.04 dB | bongos-set-2, Clave |
+| `Madera/benchmark/README.md` | 8 | Provisional | 0.55776 | 0.922 | 0.220 | 2.35 dB | hand-percussions-set-2, Clave 2 |
+| `Foundry/benchmark/README.md` | 16 | Provisional | 0.25708 | 0.288 | 0.266 | 2.41 dB | timbales-set-3, Mambo bell |
+| `Semilla/benchmark/README.md` | 18 | Provisional | 0.30149 | 0.271 | 0.433 | 1.71 dB | hand-percussions-set-2, Maracas 2 |
+| `Surco/benchmark/README.md` | 6 | Provisional | 0.39859 | 0.313 | 0.674 | 0.75 dB | hand-percussions-set-3, Guiro 3 |
 
 Verified means the service's verified articulation field identifies the source sound. Even a verified clave recording does not establish the wood species. Provisional means the index identifies the instrument but the stroke or product match is inferred. Compare these groups separately. Across families, a wooden click, a pitched drum and a grain cloud each have a different amount of natural variation.
 
-## Changes already measured
-
-The same Linux host measured older stereo builds using matching commands, reference checksums and controls. The earlier snapshots are saved alongside the baseline in each applicable repo.
-
-| Product | Earlier revision | Baseline revision | Earlier → baseline | Relative reduction in distance |
-|---|---|---|---:|---:|
-| Chispa | `19b1507` | `fa55737` | 0.27081 → 0.26008 | 3.96% |
-| Semilla, provisional | `a5e71a9` | `0b80c23` | 0.48946 → 0.30149 | 38.40% |
-
-Five of Chispa’s six comparisons moved closer. Four improved by more than 0.005. All 18 Semilla comparisons moved closer. The previous Dueto build could not select both calibrated pairs, so it has no paired result here. Some of the same sources informed the physical models. These are repeatable engineering checks on the calibration corpus. An independent recording session would measure generalization.
-
 ## Run after a sound change
 
-Use a Linux x86-64 workspace with the documentation checkout named Pulso next to the product folders. Initialize the products’ pinned submodules first. The run command uses uv, Python 3.11 or newer and a C++20 compiler. It resolves the compiler in the local Foundry toolchain when the system lacks one. Set CXX to override it. Alternatively use Python directly with NumPy 2.5.5 installed. Use only trusted plug-ins. Only the named stereo bundles in each product's bin folder are loaded. A full run uses about 396 MiB for private references. Keep these caches on a local filesystem.
+Use a Linux x86-64 workspace with the documentation checkout named Pulso next to the product folders. Initialize the products’ pinned submodules first. The run command uses uv, Python 3.11 or newer and a C++20 compiler. It resolves the compiler in the local Foundry toolchain when the system lacks one. Set CXX to override it. Alternatively use Python directly with NumPy 2.5.5 installed. Use only trusted plug-ins. Only the named stereo bundles in each product's bin folder are loaded. A full run uses about 469 MiB for private references. Keep these caches on a local filesystem.
 
 Start from the workspace parent. Load your usual Pulso build environment before calling make. The summary only needs Python. The last command identifies individual regressions even if an improvement elsewhere offsets them.
 
@@ -79,8 +74,7 @@ Omit the instrument names to run all seven already-built VST3s. A build must be 
 
 ```bash
 python3 Pulso/tools/benchmark/summary.py --history
-python3 Pulso/tools/benchmark/summary.py Chispa --against Chispa/benchmark/previous-19b1507.json
-python3 Pulso/tools/benchmark/summary.py Semilla --against Semilla/benchmark/previous-a5e71a9.json
+python3 Pulso/tools/benchmark/summary.py Cuero --against Cuero/benchmark/baseline.json
 python3 Pulso/tools/benchmark/summary.py --tolerance 0.002 --fail-on-regression
 ```
 

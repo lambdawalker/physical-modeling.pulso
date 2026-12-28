@@ -166,6 +166,13 @@ a{color:var(--mint)}
  .grid{display:block}.inspector{position:static;margin-top:20px;break-inside:avoid}
  .metrics,.hero,tr{break-inside:avoid}
 }
+#dataset{width:max-content;max-width:100%;flex-wrap:wrap}
+.no-history tr>:last-child{display:none}
+#diagnostics h2{margin-bottom:14px}
+#radar .rad-list button[aria-pressed=true]{color:var(--sea)}
+.hero{margin:14px 0}
+.model{max-height:138px}
+@media(min-width:900px){.intro{padding:17px 26px}h1{font-size:45px;margin:2px 0 5px}.big{font-size:35px}}
 </style>
 </head>
 <body>
@@ -179,13 +186,20 @@ a{color:var(--mint)}
 <h1>@@NAME@@</h1><div class="meta" id="meta"></div></section>
 <img class="model" alt="@@NAME@@ · @@FAMILY@@" src="data:image/png;base64,@@MODEL@@">
 <section class="score">
-<div class="row"><h2 style="font-size:16px">Acoustic distance</h2><span id="subset" class="tag"></span></div>
+<div class="row"><h2 style="font-size:16px">Three-part distance</h2><span id="subset" class="tag"></span></div>
 <div class="row"><strong id="score" class="big"></strong><span class="delta" id="delta"></span></div>
 <div id="meter"></div><div class="row"><small>0 · Exact match</small><small>1 · Furthest</small></div>
 </section></div>
 <div class="top"><div id="cohort"></div><label>Compare with <select id="target"></select></label></div>
 <p id="coverage"></p>
-<section class="metrics" id="components" aria-label="Distance components"></section>
+<div id="dataset" class="tabs" aria-label="Recording set"></div>
+@@RADAR@@
+<details><summary>How the nine axes work</summary>
+<p>The center is zero error. The outer ring grows in steps of 0.25 to fit the largest value. Use Fixed scale to keep the same range while changing selections. Select an axis for its definition. Unavailable points leave a gap.</p>
+<p>Spectrum, envelope, attack, evolution and auditory bands compare energy distributions. Variation compares the spread between repeated hits. Peaks measure frequency mismatch relative to the higher frequency of each pair. Decay and velocity response are scaled to 60 dB and 18 dB, capped at one. Velocity response compares all softer levels with the strongest and stays fixed across individual velocities.</p>
+<p>The three-part distance always uses the main recording set. The radar shows each error independently. The stereo readings below are separate because the original microphone placement is unknown.</p></details>
+<details><summary>Three-part distance breakdown</summary>
+<section class="metrics" id="components" aria-label="Distance components"></section></details>
 <div class="grid">
 <section class="card">
 <div class="bar row"><h2>Stroke comparison</h2><select id="sort" aria-label="Sort strokes">
@@ -193,7 +207,7 @@ a{color:var(--mint)}
 <table><thead><tr><th>Reference / set</th><th class="right">VST MIDI</th><th class="right">Distance</th><th class="right">Change</th></tr></thead><tbody id="list"></tbody></table>
 </section>
 <section class="card inspector" id="inspector" aria-label="Selected stroke">
-<div class="details"><div class="row"><span class="tag">Stroke detail</span><span id="caseID" class="mono dim"></span></div>
+<div class="details"><div class="row"><span class="tag">Main takes · stroke detail</span><span id="caseID" class="mono dim"></span></div>
 <h3 id="title"></h3>
 <div id="mapping" class="dim"></div>
 <div class="velocities"><span>Velocity</span><div id="vel" class="tabs"></div></div></div>
@@ -203,18 +217,18 @@ a{color:var(--mint)}
 </div>
 <section class="card" id="diagnostics" hidden>
 <div class="details">
-<div class="row"><h2>Acoustic detail <span class="tag">v2</span></h2><div class="tabs" id="dataset"></div></div>
+<h2>Acoustic readings</h2>
 <div class="row"><div id="scope" class="tabs"></div><div id="testVelocity" class="tabs"></div></div>
 <small id="context"></small>
 </div>
 <div class="readings"><table id="gaps"></table><table id="reading"></table></div>
-<div class="details"><small>Stereo readings describe the mix. Microphone positions are unknown. These diagnostics have no weight in the original distance.</small></div>
+<div class="details"><small>Stereo readings describe the mix. Microphone positions are unknown. Stereo does not affect the radar or distance.</small></div>
 </section>
 <details><summary>Measurement method and build details</summary>
 <p>Lower distances mean the stereo plug-in sounds closer on the measured features. The score combines spectrum (50%), envelope (35%) and velocity response (15%). Spectrum and envelope use Hellinger distances on normalized energy distributions. Dynamics measures the difference in level relative to velocity 113, capped at 18 dB for scoring. The distance measures acoustic error. It cannot tell you what percentage of listeners would recognize the instrument.</p>
 <p>Each gesture uses velocities 43, 85 and 113, with three reference takes and three plug-in renders each. The host plays a note at 100 ms and releases it at 350 ms. The measurement window starts at the detected onset and lasts 1.5 seconds. Take spread measures typical variation between reference recordings. VST gap measures plug-in distance to the recordings. Excess subtracts the spread from that gap. T90 is the time to accumulate 90% of the energy.</p>
 <p>Use changes within the same instrument and mapping. The review threshold is 0.005 per stroke. A provisional gesture needs confirmation before using its score to guide tuning. Some references informed the model fits.</p>
-<p>V2 compares changing band energy, the first 20 ms and a compressed auditory approximation. The three strongest separated peaks provide frequency and loss estimates. Loss compares the first 40 ms with 80–120 ms. Hit variation is the median time-frequency distance between repeats within each source. The variation gap is the absolute difference between those two spreads. Stereo measurements show level balance, side power fraction and correlation. A dash indicates unavailable data.</p>
+<p>The radar compares changing band energy, the first 20 ms and a compressed auditory approximation. The three strongest separated peaks provide frequency and loss estimates. Loss compares the first 40 ms with 80–120 ms. Hit variation is the median time-frequency distance between repeats within each source. The variation gap is the absolute difference between those two spreads. Stereo measurements show level balance, side power fraction and correlation. A dash indicates unavailable data.</p>
 <p id="identity"></p>
 </details>
 <footer class="row"><span>Pulso &nbsp; / &nbsp; Reference lab</span><a href="baseline.json">Baseline JSON</a><a href="cases.json">MIDI mapping</a></footer>
@@ -272,36 +286,66 @@ const stereo = [
   ['rise','Attack peak · ms',1],['spread','Hit variation',3],
   ['balance','R / L · dB',2],['side','Side energy · %',2],['correlation','L / R correlation',3]
 ];
-let pool='values', scope='group', detailVelocity=0;
+let pool='values', scope='group', detailVelocity=0, radarVelocity=null;
+const caseMenu=byId('radarCase'), velocityMenu=byId('radarVelocity');
+caseMenu.onchange=()=>{
+  scope=caseMenu.value==='all'?'group':'hit';
+  if(scope==='hit')selected=Number(caseMenu.value);
+  display();
+};
+velocityMenu.onchange=()=>{
+  radarVelocity=velocityMenu.value==='all'?null:Number(velocityMenu.value);
+  if(radarVelocity!==null){
+    if(pool==='values')velocity=radarVelocity;
+    else detailVelocity=all[selected][pool].findIndex(row=>row.velocity===radarVelocity);
+  }
+  showDetail();
+};
 function diagnostics(){
   const c=all[selected], section=byId('diagnostics');
   section.hidden=!current.diagnostics;
   if(section.hidden)return;
   const b=targets[+byId('target').value];
   const prior=b.diagnostics?.[pool];
+  const same=b.binary===current.binary;
   const sets=[['values','Main takes'],['check','Extra velocities'],['session','Separate session']].filter(([key])=>c[key]);
-  switcher(byId('dataset'),sets,pool,k=>{pool=k;detailVelocity=0;diagnostics()});
-  switcher(byId('scope'),[['group',label(group)+' average'],['hit','Selected hit']],scope,k=>{scope=k;diagnostics()});
+  switcher(byId('dataset'),sets,pool,k=>{pool=k;detailVelocity=0;radarVelocity=scope==='group'?null:k==='values'?velocity:c[k][0].velocity;diagnostics()});
+  switcher(byId('scope'),[['group',label(group)+' average'],['hit','Selected hit']],scope,k=>{scope=k;radarVelocity=k==='group'?null:c[pool][pool==='values'?c.values.findIndex(r=>r.velocity===velocity):detailVelocity].velocity;diagnostics()});
   const rows=c[pool], ix=pool==='values'?rows.findIndex(v=>v.velocity===velocity):detailVelocity;
   const v=rows[ix];
-  switcher(byId('testVelocity'),rows.map((v,i)=>[i,v.velocity]),ix,i=>{
+  caseMenu.replaceChildren(new Option('All '+label(group).toLowerCase()+' strokes','all'));
+  all.forEach((x,i)=>{if(x.verified===group)caseMenu.add(new Option(x.preset+' · '+x.reference+' ('+x.note+')',String(i)))});
+  caseMenu.value=scope==='group'?'all':String(selected);
+  velocityMenu.replaceChildren(new Option('All velocities','all'));
+  rows.forEach(r=>velocityMenu.add(new Option('Velocity '+r.velocity,String(r.velocity))));
+  velocityMenu.value=String(radarVelocity??'all');
+  byId('dataset').hidden=sets.length<2;
+  switcher(byId('testVelocity'),rows.map((v,i)=>[i,v.velocity]),radarVelocity===null?-1:ix,i=>{
+    radarVelocity=rows[i].velocity;
     if(pool==='values'){velocity=rows[i].velocity;showDetail()}else{detailVelocity=i;diagnostics()}
   });
   byId('testVelocity').hidden=scope==='group';
   const indices=scope==='group'?all.flatMap((x,i)=>x.verified===group?[i]:[]):[selected];
-  const hits=indices.flatMap(i=>all[i][pool].flatMap((x,j)=>scope==='group'||ix===j?[[i,j]]:[]));
+  const hits=indices.flatMap(i=>all[i][pool].flatMap((x,j)=>radarVelocity===null||ix===j?[[i,j]]:[]));
+  const name=(scope==='group'?label(group)+' average':c.reference)+(radarVelocity===null?'':' · '+radarVelocity);
+  const overlay=prior?hits.map(([i,j])=>prior[i][j].radar):
+    scope==='hit'||radarVelocity!==null?all.filter(x=>x.verified===group).flatMap(x=>x[pool].map(r=>r.radar)):[];
+  drawRadar(hits.map(([i,j])=>all[i][pool][j].radar),name,overlay,prior?'Build '+tag(b):overlay.length?'All strokes and velocities':'');
   const average=(fn)=>{const a=hits.map(([i,j])=>fn(i,j)).filter(Number.isFinite);return a.length?mean(a):null};
   const metric=k=>average((i,j)=>all[i][pool][j].acoustic[k]);
   const val=(a,n)=>a==null?'—':fmt(a,n);
-  byId('context').textContent=(scope==='group'?hits.length+' stroke / velocity pairs':c.preset+' · '+c.reference+' · velocity '+v.velocity)+
+  byId('context').textContent=(scope==='group'?hits.length+' stroke / velocity pairs':c.preset+' · '+c.reference+(radarVelocity==null?' · all velocities':' · velocity '+v.velocity))+
     ' · '+(pool==='check'?'Same presets at velocities 57 and 99.':pool==='session'?'Separately supplied recordings.':'Main benchmark takes.')+
-    (prior?' Comparing against '+tag(b)+'.':' No compatible diagnostics for the selected build.');
+    (prior?' Comparing against '+tag(b)+'.':same?' Current baseline.':' No compatible diagnostics for the selected build.');
   byId('gaps').innerHTML='<thead><tr><th>Gap ↓</th><th>Prior</th><th>Now</th><th>Change</th></tr></thead><tbody>'+
     errors.map(([k,title,n])=>{
       const prev=prior?average((i,j)=>prior[i][j][k]):null, now=metric(k);
       const change=prev==null||now==null?null:now-prev;
       return '<tr><td>'+title+'</td><td>'+val(prev,n)+'</td><td>'+val(now,n)+'</td><td class="'+(change==null||Math.abs(change)<.5*10**(-n)?'':change<0?'good':'bad')+'">'+(change==null?'—':signed(change,n))+'</td></tr>';
     }).join('')+'</tbody>';
+  for(const row of byId('gaps').rows){
+    row.cells[1].hidden=row.cells[3].hidden=!prior;
+  }
   byId('reading').innerHTML='<thead><tr><th>Measurement</th><th>Reference</th><th>VST</th></tr></thead><tbody>'+
     stereo.map(([k,title,n])=>'<tr><td>'+title+'</td>'+['ref_',''].map(prefix=>{
       const x=metric(prefix+k);
@@ -315,7 +359,7 @@ function showDetail(){
   byId('title').textContent=c.reference+' · '+c.gesture;
   byId('caseID').textContent='MIDI '+c.source+' → '+c.note;
   byId('mapping').textContent=c.preset+'  /  '+Object.entries(c.parameters).map(([k,t])=>k+' '+t).join(', ');
-  switcher(byId('vel'),rows.map(r=>[r.velocity,r.velocity]),velocity,n=>{velocity=n;showDetail()});
+  switcher(byId('vel'),rows.map(r=>[r.velocity,r.velocity]),velocity,n=>{velocity=n;pool='values';radarVelocity=n;scope='hit';showDetail()});
   byId('profile').innerHTML='<div class="row"><small><i class="key" style="background:var(--orange)"></i>Reference</small><small><i class="key" style="background:var(--mint)"></i>@@NAME@@</small></div>'+
     [['centroid','Spectral centroid','Hz'],['tail','T90','ms']].map(([k,name,unit])=>{
       const a=v['ref_'+k],b=v[k],scale=Math.max(a,b,1);
@@ -336,6 +380,10 @@ function display(){
  const same=b.binary===current.binary;
  const stable=changes=>Math.abs(changes)<=.005;
  const color=v=>stable(v)?'':v<0?'good':'bad';
+ byId('target').parentElement.hidden=same&&targets.length===1;
+ byId('list').closest('table').classList.toggle('no-history',same);
+ for(const o of byId('sort').options)if(['gain','loss'].includes(o.value))o.disabled=same;
+ if(same&&byId('sort').selectedOptions[0].disabled)byId('sort').value='distance';
  byId('subset').textContent=label(group);
  byId('score').textContent=fmt(score,5);
  byId('delta').className='delta '+color(diff);
@@ -349,7 +397,7 @@ function display(){
  if(!list.some(c=>c.i===selected))selected=list[0].i;
  byId('list').innerHTML=list.map(c=>'<tr class="'+(c.i===selected?'active':'')+'"><td><button aria-pressed="'+(c.i===selected)+'">'+esc(c.reference)+'</button><small>'+esc(c.preset)+' · '+c.source+'</small></td><td class="num">'+c.note+'</td><td class="num">'+meter(c.distance)+fmt(c.distance)+'</td><td class="num '+color(c.change)+'">'+(same?'—':signed(c.change))+'</td></tr>').join('');
  [...byId('list').rows].forEach((tr,j)=>tr.onclick=()=>{
-    selected=list[j].i;
+    selected=list[j].i;scope='hit';pool='values';radarVelocity=velocity;
     display();
     byId('list').rows[j].querySelector('button').focus({preventScroll:true});
     if(innerWidth<=850)byId('inspector').scrollIntoView({block:'start'});
@@ -358,7 +406,7 @@ function display(){
 }
 if(groups.length>1){
  byId('cohort').className='tabs';
- const tabs=()=>switcher(byId('cohort'),groups.map(g=>[g,label(g)+' strokes']),group,g=>{group=g;tabs();display()});
+ const tabs=()=>switcher(byId('cohort'),groups.map(g=>[g,label(g)+' strokes']),group,g=>{group=g;scope='group';radarVelocity=null;tabs();display()});
  tabs();
 }else byId('cohort').innerHTML='<h2>Reference match</h2>';
 byId('sort').onchange=()=>{selected=undefined;display()};
@@ -367,10 +415,12 @@ byId('print').onclick=()=>window.print();
 byId('export').onclick=()=>{
  const target=targets[+byId('target').value];
  const fields=['plugin','revision','against','label','preset','source','reference','note','gesture','velocity','distance','case_distance','prior_case','case_delta','spectrum','envelope','dynamics','ref_centroid','centroid','ref_tail','tail','ref_db','db','ref_onset','onset'];
- if(current.diagnostics)fields.push('dataset',...Object.keys(all[0].values[0].acoustic));
+ const axes=Object.keys(all[0].values[0].radar);
+ fields.push('dataset',...Object.keys(all[0].values[0].acoustic),...axes.map(k=>'radar_'+k));
  const csv=[fields.join(',')];
  for(const [i,c] of all.entries())for(const dataset of ['values','check','session'])for(const row of c[dataset]||[]){
    const record={...c,...row,...row.acoustic,dataset,plugin:current.plugin,revision:current.revision,against:target.revision,label:label(c.verified),case_distance:c.distance,prior_case:target.scores[i],case_delta:c.distance-target.scores[i]};
+   for(const k of axes)record['radar_'+k]=row.radar[k];
    if(dataset!=='values')for(const k of ['distance','case_distance','prior_case','case_delta','dynamics'])record[k]='';
    csv.push(fields.map(k=>'"'+String(record[k]??'').replaceAll('"','""')+'"').join(','));
  }

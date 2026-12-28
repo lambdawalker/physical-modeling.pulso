@@ -62,7 +62,7 @@ def generate(folder):
     def diagnostics(target):
         latest = builds[current]
         method = latest.get("diagnostics")
-        if not method:
+        if not method or target["binary"] == latest["binary"]:
             return {}
         match = next(
             (
@@ -94,6 +94,7 @@ def generate(folder):
                             "variation",
                         )
                     }
+                    | {"radar": row["radar"]}
                     for row in c[key]
                 ]
                 for c in match["cases"]
@@ -117,7 +118,11 @@ def generate(folder):
         ],
     }
     image = (ROOT / "Art/docs" / (family.lower() + ".png")).read_bytes()
-    page = (HERE / "template.html").read_text(encoding="utf-8")
+    page = (
+        (HERE / "template.html")
+        .read_text(encoding="utf-8")
+        .replace("@@RADAR@@", (HERE / "radar.html").read_text(encoding="utf-8"))
+    )
     data = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace(
         "<", r"\u003c"
     )
