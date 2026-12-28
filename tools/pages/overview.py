@@ -61,9 +61,19 @@ def render(out, catalog, header, footer, guide):
                 continue
             subset = [c for c in cases if c["verified"] == (key == "verified")]
             n = len(subset)
+            baseline = next(t for t in payload["targets"] if t["isBaseline"])
+            prior = baseline["diagnostics"].get("values")
+            comparison = [
+                dict(old["radar"], velocity=row["velocity"])
+                for c, previous in zip(cases, prior, strict=True)
+                if c["verified"] == (key == "verified")
+                for row, old in zip(c["values"], previous, strict=True)
+            ] if prior else []
             profiles.append(
                 {
                     "product": name,
+                    "baseline": comparison,
+                    "revision": baseline["revision"][:8],
                     "title": name + " · " + instrument["family"] + " · " + key,
                     "velocities": [row["velocity"] for row in subset[0]["values"]],
                     "rows": [

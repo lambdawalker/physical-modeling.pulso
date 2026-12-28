@@ -14,7 +14,11 @@ A successful run refreshes the HTML. To regenerate the reports from saved number
 
 The [collection page](https://lambdawalker.github.io/physical-modeling.pulso/benchmark/) lets you select an instrument and velocity. Individual instrument reports also offer a stroke selector and, where available, extra velocities or an independent session. The first view averages the selected reference group. Each axis shows a gap, with an exact match at the center. Select a point or row to read its definition. The largest gap is highlighted initially.
 
-The teal polygon follows the selection. When inspecting a single stroke or velocity the dashed outline shows the full group average. Once a different build is available in the instrument report, the dashed outline instead follows the requested build for the same selection. The legend identifies the comparison. Missing peaks leave an open shape. Four linear rings end at the next quarter unit that contains both shapes. Switch on **Fixed scale** for a constant 0–1 range.
+The teal line follows the current VST. The dashed line and hollow circles show the same selection from the baseline or the chosen earlier build. When those measurements are unavailable, the comparison is the full group average across all velocities. The legend identifies the comparison and flags identical profiles. The recordings define the center of the plot.
+
+Point colors use the normalized gap on each axis. Green covers 0–10%, amber covers gaps above 10% and below 20%, blue covers 20–35%, and red covers gaps above 35%. A gap of 0.25 is 25% of that axis’s scale. For example, on resonance loss this means a 15 dB difference. Colors stay fixed when the plot rescales.
+
+Missing peaks leave an open shape. Four linear rings end at the next quarter unit that contains both shapes. Switch on **Fixed scale** for a constant 0–1 range.
 
 The radar keeps all nine measurements separate. The three-part distance and the 0.13 check continue to use the main recordings and their original weights. A large gap on one spoke can still occur on a stroke that meets this check. The numeric table below the chart gives further context in Hz and dB.
 

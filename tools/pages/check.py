@@ -15,6 +15,44 @@ url = (site / "index.html").as_uri()
 bookmarks = {"Cuero": "hands", "Dueto": "hands", "Foundry": "midi", "Madera": "play"}
 errors = []
 
+def check_comparison(page):
+    assert page.locator("#radar .rad-key span").count() == 2
+    assert page.locator("#radar .rad-comparison").first.is_visible()
+    assert page.locator("#radar .rad-comparison-dot").count() > 0
+    assert page.evaluate("""() => {
+        const now = document.querySelector('#radar .rad-target');
+        const prior = document.querySelector('#radar .rad-comparison');
+        return (now.compareDocumentPosition(prior) & Node.DOCUMENT_POSITION_FOLLOWING)
+            && getComputedStyle(prior).strokeDasharray !== 'none';
+    }""")
+
+
+def check_gap_colors(page):
+    # Probe both sides of every threshold, including coincident comparison points.
+    page.evaluate("""() => {
+        const row = {spectrum:0, envelope:.10, attack:.101, evolution:.199,
+                     auditory:.20, peaks:.35, decay:.351, dynamics:.4, variation:.05};
+        drawRadar([row,row,row], 'Test', [row,row,row], 'Same profile');
+    }""")
+    check_comparison(page)
+    assert 'overlap' in page.locator('.rad-key').inner_text()
+    palette = page.locator(".rad-bands span").evaluate_all(
+        "els => els.map(el => getComputedStyle(el, '::before').backgroundColor)"
+    )
+    assert len(set(palette)) == 4
+    expected = [palette[i] for i in (0, 0, 1, 1, 2, 2, 3, 3, 0)]
+    for fixed in (False, True):
+        page.locator("#unitScale").set_checked(fixed)
+        assert page.locator(".rad-dot").evaluate_all(
+            "els => els.map(el => getComputedStyle(el).fill)"
+        ) == expected
+        assert page.locator(".rad-axes b").evaluate_all(
+            "els => els.map(el => getComputedStyle(el).color)"
+        ) == expected
+    page.uncheck("#unitScale")
+    page.dispatch_event("#radarCase", "change")
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
     page = browser.new_page()
@@ -42,11 +80,13 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"preview/benchmarks-{width}.png", full_page=True)
         assert page.locator("#radar .rad-axes button").count() == 9
+        check_gap_colors(page)
         for index in range(page.locator("#radarCase option").count()):
             page.select_option("#radarCase", index=index)
             name_on_chart = page.locator("#radarCase option:checked").inner_text().split()[0]
             assert name_on_chart in page.locator("#openProfile").inner_text()
             assert page.locator("#radar polygon.rad-target").count() == 1
+            check_comparison(page)
         page.select_option("#radarVelocity", "43")
         assert page.locator("#radar .rad-key span").count() == 2
         page.check("#unitScale")
@@ -60,6 +100,9 @@ with sync_playwright() as playwright:
             assert page.locator("#score").inner_text() == expected
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
             assert page.locator("#radar .rad-axes b").count() == 9
+            check_comparison(page)
+            page.locator("#list button").last.click()
+            check_comparison(page)
             page.select_option("#radarCase", index=1)
             assert page.locator("#radar .rad-key span").count() == 2
             page.locator("#radar .rad-list button").first.click()
@@ -74,6 +117,7 @@ with sync_playwright() as playwright:
                     page.locator('#testVelocity button').last.click()
                     assert 'velocity 99' in page.locator('#context').inner_text()
                     assert page.locator('#radarVelocity').input_value() == "99"
+                    check_comparison(page)
                     assert page.locator('#gaps tbody tr').count() == 6
                 assert page.locator('#reading tbody tr').count() == 7
             page.go_back()

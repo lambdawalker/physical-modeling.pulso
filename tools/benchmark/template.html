@@ -329,8 +329,8 @@ function diagnostics(){
   const hits=indices.flatMap(i=>all[i][pool].flatMap((x,j)=>radarVelocity===null||ix===j?[[i,j]]:[]));
   const name=(scope==='group'?label(group)+' average':c.reference)+(radarVelocity===null?'':' · '+radarVelocity);
   const overlay=prior?hits.map(([i,j])=>prior[i][j].radar):
-    scope==='hit'||radarVelocity!==null?all.filter(x=>x.verified===group).flatMap(x=>x[pool].map(r=>r.radar)):[];
-  drawRadar(hits.map(([i,j])=>all[i][pool][j].radar),name,overlay,prior?'Build '+tag(b):overlay.length?'All strokes and velocities':'');
+    all.filter(x=>x.verified===group).flatMap(x=>x[pool].map(r=>r.radar));
+  drawRadar(hits.map(([i,j])=>all[i][pool][j].radar),name,overlay,prior?(b.isBaseline?'Baseline ':'Build ')+tag(b):'All strokes and velocities');
   const average=(fn)=>{const a=hits.map(([i,j])=>fn(i,j)).filter(Number.isFinite);return a.length?mean(a):null};
   const metric=k=>average((i,j)=>all[i][pool][j].acoustic[k]);
   const val=(a,n)=>a==null?'—':fmt(a,n);
