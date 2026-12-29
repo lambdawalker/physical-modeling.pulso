@@ -10,6 +10,7 @@ on:
       - 'tools/pages/**'
       - 'tools/benchmark/template.html'
       - 'tools/benchmark/radar.html'
+      - 'tools/benchmark/player.html'
       - 'tools/workspace.py'
   pull_request:
     paths: *pages

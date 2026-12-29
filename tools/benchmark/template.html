@@ -72,6 +72,10 @@ td:first-child,th:first-child{padding-left:20px}
 td:last-child,th:last-child{padding-right:20px}
 .num{text-align:right;font:13px var(--mono);white-space:nowrap}
 #list button{display:block;width:100%;text-align:left;color:inherit;font-size:14px;font-weight:600;background:transparent;padding:0;border:none}
+#list .play-hit{float:left;width:28px;height:28px;margin:3px 9px 2px 0;font:12px system-ui;text-align:center;background:#24423e;color:var(--mint);border-radius:50%}
+#list .play-hit:hover,#list .play-hit[aria-pressed=true]{color:#092720;background:var(--mint)}
+#list .play-hit+button{width:auto}
+@media print{#list .play-hit{display:none}}
 #list small{display:block;font-family:var(--mono);font-size:11px;margin-top:3px}
 #list tr{cursor:pointer}
 #list tr:hover{background:var(--hover)}
@@ -195,6 +199,7 @@ a{color:var(--mint)}
 <div id="dataset" class="tabs" aria-label="Recording set"></div>
 @@RADAR@@
 <details><summary>How the nine axes work</summary>
+<p>Playback uses three takes from the current VST3. The player names one stroke and velocity even when the chart shows an average. Changing the comparison build affects the chart only.</p>
 <p>The center is zero error. The outer ring grows in steps of 0.25 to fit the largest value. Use Fixed scale to keep the same range while changing selections. Select an axis for its definition. Unavailable points leave a gap.</p>
 <p>Spectrum, envelope, attack, evolution and auditory bands compare energy distributions. Variation compares the spread between repeated hits. Peaks measure frequency mismatch relative to the higher frequency of each pair. Decay and velocity response are scaled to 60 dB and 18 dB, capped at one. Velocity response compares all softer levels with the strongest and stays fixed across individual velocities.</p>
 <p>The three-part distance always uses the main recording set. The radar shows each error independently. The stereo readings below are separate because the original microphone placement is unknown.</p></details>
@@ -237,7 +242,7 @@ a{color:var(--mint)}
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
-const {current,targets,baseline}=JSON.parse(byId('measurements').textContent);
+const {current,targets,baseline,clips,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
 const all=current.cases, groups=[...new Set(all.map(c=>c.verified))].sort().reverse();
 let group=groups[0], selected, velocity=85;
 const fmt=(v,n=4)=>v.toFixed(n);
@@ -313,6 +318,13 @@ function diagnostics(){
   switcher(byId('scope'),[['group',label(group)+' average'],['hit','Selected hit']],scope,k=>{scope=k;radarVelocity=k==='group'?null:c[pool][pool==='values'?c.values.findIndex(r=>r.velocity===velocity):detailVelocity].velocity;diagnostics()});
   const rows=c[pool], ix=pool==='values'?rows.findIndex(v=>v.velocity===velocity):detailVelocity;
   const v=rows[ix];
+  const chosen=radarVelocity??v.velocity;
+  for(const button of document.querySelectorAll('.play-hit')){
+    const i=Number(button.dataset.index), hit=all[i];
+    button.dataset.clip=clipRoot+clips[i][chosen];
+    button.setAttribute('aria-label','Play '+hit.gesture+' · '+hit.reference+' at velocity '+chosen);
+  }
+  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks:clips[selected]},clipRoot,rows.map(r=>r.velocity),chosen);
   caseMenu.replaceChildren(new Option('All '+label(group).toLowerCase()+' strokes','all'));
   all.forEach((x,i)=>{if(x.verified===group)caseMenu.add(new Option(x.preset+' · '+x.reference+' ('+x.note+')',String(i)))});
   caseMenu.value=scope==='group'?'all':String(selected);
@@ -396,11 +408,30 @@ function display(){
  list.sort(order[byId('sort').value]);
  if(!list.some(c=>c.i===selected))selected=list[0].i;
  byId('list').innerHTML=list.map(c=>'<tr class="'+(c.i===selected?'active':'')+'"><td><button aria-pressed="'+(c.i===selected)+'">'+esc(c.reference)+'</button><small>'+esc(c.preset)+' · '+c.source+'</small></td><td class="num">'+c.note+'</td><td class="num">'+meter(c.distance)+fmt(c.distance)+'</td><td class="num '+color(c.change)+'">'+(same?'—':signed(c.change))+'</td></tr>').join('');
- [...byId('list').rows].forEach((tr,j)=>tr.onclick=()=>{
-    selected=list[j].i;scope='hit';pool='values';radarVelocity=velocity;
-    display();
-    byId('list').rows[j].querySelector('button').focus({preventScroll:true});
+ [...byId('list').rows].forEach((tr,j)=>{
+   const nameButton=tr.querySelector('button');
+   if(clips){
+     const c=list[j],listen=document.createElement('button');
+     listen.className='play-hit';
+     listen.dataset.index=c.i;
+     listen.onclick=event=>{
+       event.stopPropagation();
+       selectStroke();
+       vstPlayer.play();
+       byId('list').rows[j].querySelector('.play-hit').focus({preventScroll:true});
+     };
+     nameButton.before(listen);
+   }
+   function selectStroke(){
+     selected=list[j].i;scope='hit';
+     radarVelocity=pool==='values'?velocity:all[selected][pool][detailVelocity].velocity;
+     display();
+   }
+   tr.onclick=()=>{
+    selectStroke();
+    byId('list').rows[j].querySelector('button:not(.play-hit)').focus({preventScroll:true});
     if(innerWidth<=850)byId('inspector').scrollIntoView({block:'start'});
+   };
  });
  showDetail();
 }

@@ -11,6 +11,7 @@ import shutil
 import string
 import sys
 from overview import render as overview
+from scores import measurements, stage_clips
 import wave
 from html import escape as esc
 from html.parser import HTMLParser
@@ -126,6 +127,7 @@ def player(name, root, out):
         public = report.read_text().replace(
             "<b>PULSO</b>", '<a href="../index.html" style="color:var(--mint)">← Guide</a>'
         )
+        stage_clips(measurements(public), report.parent / "audio", location / "audio")
         (location / "index.html").write_text(public)
         buttons.append(("Sound benchmark", "benchmark/index.html"))
     lead = hero("Player guide  /  "+d["family"], name, d["intro"], art_image(name), buttons)

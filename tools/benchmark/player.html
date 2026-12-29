@@ -1,0 +1,82 @@
+<style>
+#vstPlayer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;padding:14px 22px;background:#19272b;border-bottom:1px solid var(--rule)}
+#vstPlayer[hidden],#vstPlayer [hidden]{display:none}
+#vstPlayer .clip-choice{flex:1 1 245px;min-width:0}
+#vstPlayer .clip-tag{display:block;color:var(--sea);font:600 11px/1.5 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+#vstPlayer #clipStroke{width:100%;max-width:100%;padding:6px 8px;margin-top:4px}
+#clipName{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#vstPlayer .clip-levels{display:flex;align-items:center;gap:5px;color:var(--hint);font-size:12px}
+#clipVelocities{display:flex;gap:4px}
+#vstPlayer button{font:600 13px/1.2 system-ui,sans-serif;background:#10181c;color:#d8e5e8;border:1px solid #3a5059;padding:8px 10px;border-radius:7px;cursor:pointer}
+#vstPlayer button:hover{border-color:var(--sea)}
+#vstPlayer button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#0b231b}
+#vstPlayer audio{flex:1 1 270px;width:100%;min-width:0;max-width:380px;height:40px;color-scheme:dark}
+#clipAlert:not(:empty){flex-basis:100%;color:#ffb7a8}
+@media(max-width:850px){#vstPlayer{padding:12px 14px}#vstPlayer audio{max-width:none}}
+@media print{#vstPlayer{display:none}}
+</style>
+<div id="vstPlayer" role="group" aria-label="Listen to the measured VST3" hidden>
+  <div class="clip-choice">
+    <span class="clip-tag">VST3 playback · 3 takes</span>
+    <span id="clipName"></span>
+    <select id="clipStroke" aria-label="Stroke to hear" hidden></select>
+  </div>
+  <div class="clip-levels">Velocity <span id="clipVelocities"></span></div>
+  <audio controls preload="metadata" aria-label="VST3 preview"></audio>
+  <span id="clipAlert" role="status"></span>
+</div>
+<script>
+const vstPlayer=(()=>{
+  const box=document.getElementById('vstPlayer'), audio=box.querySelector('audio');
+  const label=box.querySelector('#clipName'), menu=box.querySelector('select');
+  const levels=box.querySelector('#clipVelocities'), status=box.querySelector('#clipAlert');
+  const unavailable=()=>{status.textContent='Clip unavailable. Check that the benchmark audio files are present.'};
+  audio.onerror=unavailable;
+  function updateButtons(){
+    for(const button of document.querySelectorAll('.play-hit')){
+      const active=!audio.paused && button.dataset.clip===audio.getAttribute('src');
+      button.setAttribute('aria-pressed',String(active));
+      button.textContent=active?'Ⅱ':'▶';
+    }
+  }
+  audio.onplay=audio.onpause=audio.onended=updateButtons;
+  function play(){
+    if(!audio.paused){audio.pause();audio.currentTime=0;return}
+    status.textContent='';
+    audio.currentTime=0;
+    audio.play().catch(e=>{if(e.name!=='AbortError')unavailable()});
+  }
+  function show(stroke,root,velocities,velocity,choices=null){
+    box.hidden=!stroke;
+    if(!stroke){audio.pause();audio.removeAttribute('src');return}
+    label.hidden=!!choices;
+    menu.hidden=!choices;
+    if(choices){
+      menu.replaceChildren(...choices.map((item,i)=>new Option(item.title,i)));
+      menu.selectedIndex=choices.indexOf(stroke);
+    }
+    label.textContent=stroke.title;
+    const src=root+stroke.tracks[velocity];
+    if(audio.getAttribute('src')!==src){
+      audio.pause();
+      status.textContent='';
+      audio.preload=src.startsWith('https://')?'none':'metadata';
+      audio.src=src;
+    }
+    audio.setAttribute('aria-label',stroke.title+' · velocity '+velocity+' · three VST takes');
+    const radarVelocity=document.getElementById('radarVelocity');
+    levels.replaceChildren(...velocities.map(v=>{
+      const b=document.createElement('button');
+      b.type='button';b.textContent=v;b.setAttribute('aria-pressed',String(v===velocity));
+      b.onclick=()=>{
+        radarVelocity.value=String(v);
+        radarVelocity.dispatchEvent(new Event('change'));
+        levels.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      };
+      return b;
+    }));
+    updateButtons();
+  }
+  return {show,play};
+})();
+</script>

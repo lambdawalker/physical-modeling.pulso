@@ -15,6 +15,23 @@ url = (site / "index.html").as_uri()
 bookmarks = {"Cuero": "hands", "Dueto": "hands", "Foundry": "midi", "Madera": "play"}
 errors = []
 
+def check_audio(page):
+    player = page.locator("#vstPlayer audio")
+    if not player.is_visible():
+        return  # Some historical reports have no matching render bundle.
+    page.locator("#clipVelocities button").first.click()
+    assert page.locator("#radarVelocity").input_value() == "43"
+    assert "-43-" in player.get_attribute("src")
+    if not player.get_attribute("src").startswith("https://"):
+        # A collection-only checkout points to the separate instrument sites.
+        # Each of those deployments tests its own local media before publishing.
+        assert player.evaluate("async a => {await a.play(); a.pause(); return a.duration > 1}")
+    page.locator("#clipVelocities button").last.click()
+    assert "-113-" in player.get_attribute("src")
+    assert player.evaluate("a => a.paused")
+    assert page.locator("#clipAlert").inner_text() == ""
+
+
 def check_comparison(page):
     assert page.locator("#radar .rad-key span").count() == 2
     assert page.locator("#radar .rad-comparison").first.is_visible()
@@ -80,6 +97,8 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
             page.screenshot(path=f"preview/benchmarks-{width}.png", full_page=True)
         assert page.locator("#radar .rad-axes button").count() == 9
+        check_audio(page)
+        page.select_option("#radarVelocity", "all")
         check_gap_colors(page)
         for index in range(page.locator("#radarCase option").count()):
             page.select_option("#radarCase", index=index)
@@ -101,7 +120,8 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
             assert page.locator("#radar .rad-axes b").count() == 9
             check_comparison(page)
-            page.locator("#list button").last.click()
+            check_audio(page)
+            page.locator("#list button:not(.play-hit)").last.click()
             check_comparison(page)
             page.select_option("#radarCase", index=1)
             assert page.locator("#radar .rad-key span").count() == 2
@@ -129,6 +149,12 @@ with sync_playwright() as playwright:
             page.locator('main a[href="benchmark/index.html"]').first.click()
             assert page.locator("#list button").count() > 0
             assert page.locator("#score").inner_text()
+            if page.locator("#vstPlayer").is_visible():
+                check_audio(page)
+                page.locator(".play-hit").last.click()
+                audio = page.locator("#vstPlayer audio")
+                assert audio.get_attribute("src") == page.locator(".play-hit").last.get_attribute("data-clip")
+                page.wait_for_function("!document.querySelector('#vstPlayer audio').paused", timeout=5000)
             page.goto(url)
         if name in bookmarks:
             anchor = "#" + bookmarks[name]

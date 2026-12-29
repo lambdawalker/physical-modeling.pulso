@@ -563,6 +563,23 @@ def diagnostics_code():
     return source[source.index(b"def checks(") : source.index(b"def diagnostics_code(")]
 
 
+def build_host(host, name):
+    sdk = ROOT / name / "Source/DPF/distrho/src"
+    subprocess.run(
+        [
+            os.getenv("CXX", "c++"),
+            "-std=c++20",
+            "-O2",
+            "-I" + str(sdk),
+            HERE / "host.cpp",
+            "-ldl",
+            "-o",
+            host,
+        ],
+        check=True,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -622,20 +639,7 @@ def main():
     api = Service() if args.fetch else None
     with tempfile.TemporaryDirectory() as tmp:
         host = Path(tmp) / "host"
-        sdk = ROOT / names[0] / "Source/DPF/distrho/src"
-        subprocess.run(
-            [
-                os.getenv("CXX", "c++"),
-                "-std=c++20",
-                "-O2",
-                "-I" + str(sdk),
-                HERE / "host.cpp",
-                "-ldl",
-                "-o",
-                host,
-            ],
-            check=True,
-        )
+        build_host(host, names[0])
         for name in names:
             try:
                 product(ROOT, name, args, host, api)

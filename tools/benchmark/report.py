@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from summary import compare, published
+from pages.scores import radar_widget, stage_clips
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -117,11 +118,17 @@ def generate(folder):
             for b in comparisons
         ],
     }
+    manifest = folder / "audio/index.json"
+    if manifest.is_file():
+        media = read(manifest)
+        if all(media[k] == payload["current"][k] for k in ("binary", "protocol")):
+            payload["clips"] = media["clips"]
+            stage_clips(payload, manifest.parent)
     image = (ROOT / "Art/docs" / (family.lower() + ".png")).read_bytes()
     page = (
         (HERE / "template.html")
         .read_text(encoding="utf-8")
-        .replace("@@RADAR@@", (HERE / "radar.html").read_text(encoding="utf-8"))
+        .replace("@@RADAR@@", radar_widget())
     )
     data = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace(
         "<", r"\u003c"

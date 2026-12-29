@@ -10,6 +10,21 @@ Open `benchmark/index.html` at the root of any instrument checkout in a browser.
 
 A successful run refreshes the HTML. To regenerate the reports from saved numbers, run `python3 Pulso/tools/benchmark/report.py` from the workspace parent. Append a product name to refresh just that report. The generator uses Python 3.11+, the sibling Art gallery PNGs and the stored JSON files. It runs offline without loading audio or plug-ins.
 
+## Listen to a stroke
+
+Use **VST3 playback** on the collection page or an instrument report. Choose a stroke and velocity, then press play to hear the three consecutive takes used for that measurement. The play icon on a table row selects and plays that stroke. When the radar shows an average, the player names the individual stroke and velocity you will hear. Choose **Extra velocities** in Cuero and Dueto to hear 57 and 99.
+
+Each stereo MP3 contains only the current VST3 output. Shortening quiet gaps between takes makes differences easier to hear. Levels are preserved across velocities. The scores use the full uncompressed renders. **Compare with** changes the chart while the player keeps the current sound.
+
+After measuring a new build, run the following from the workspace parent with its exact Linux VST3 still in place. Omit the product names to render all seven instruments.
+
+```sh
+Pulso/tools/benchmark/run --listen Cuero Dueto
+uv run Pulso/tools/pages/scores.py
+```
+
+The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. The tool runs without reference recordings. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
+
 ## Read the nine-axis radar
 
 The [collection page](https://lambdawalker.github.io/physical-modeling.pulso/benchmark/) lets you select an instrument and velocity. Individual instrument reports also offer a stroke selector and, where available, extra velocities or an independent session. The first view averages the selected reference group. Each axis shows a gap, with an exact match at the center. Select a point or row to read its definition. The largest gap is highlighted initially.

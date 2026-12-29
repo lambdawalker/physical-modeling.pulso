@@ -13,16 +13,21 @@ $radar
   product.value=String(data.findIndex(g=>g.product==='Cuero'));
   velocity.add(new Option('All velocities','all'));
   for(const v of data[0].velocities)velocity.add(new Option('Velocity '+v,v));
+  const clipMenu=document.getElementById('clipStroke');
+  let hit=0;
   function redraw(){
     const group=data[product.value], rows=group.rows, v=velocity.value;
     const select=items=>v==='all'?items:items.filter(row=>row.velocity===Number(v));
+    vstPlayer.show(group.strokes[hit],group.clipRoot,group.velocities,v==='all'?85:Number(v),group.strokes);
     const prior=group.baseline.length>0;
     drawRadar(select(rows),group.title+(v==='all'?'':' · '+v),
               prior?select(group.baseline):rows,prior?'Baseline '+group.revision:'All velocities');
     document.getElementById('openProfile').href=group.product.toLowerCase()+'/index.html';
     document.getElementById('openProfile').textContent='Inspect '+group.product+' strokes →';
   }
-  product.onchange=velocity.onchange=redraw;
+  clipMenu.onchange=()=>{hit=clipMenu.selectedIndex;redraw()};
+  product.onchange=()=>{hit=0;redraw()};
+  velocity.onchange=redraw;
   redraw();
 }
 </script>

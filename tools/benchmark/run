@@ -9,4 +9,8 @@ if [[ -z ${CXX:-} ]] && ! command -v c++ >/dev/null; then
     done
 fi
 export OPENBLAS_NUM_THREADS=1
+if [[ ${1:-} == --listen ]]; then
+    shift
+    exec uv run --script "$dir/listen.py" "$@"
+fi
 exec uv run --script "$dir/bench.py" "$@"

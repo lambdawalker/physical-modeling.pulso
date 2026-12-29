@@ -6,6 +6,8 @@ from html import escape
 from pathlib import Path
 from string import Template
 
+from scores import radar_widget, stage_clips
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -14,7 +16,7 @@ def render(out, catalog, header, footer, guide):
     if records.keys() != catalog.keys():
         raise ValueError("Refresh the complete collection with tools/pages/scores.py")
     template = (HERE.parent / "benchmark/template.html").read_text()
-    radar = (HERE.parent / "benchmark/radar.html").read_text()
+    radar = radar_widget()
     template = template.replace("@@RADAR@@", radar)
     profiles = []
     folder = out / "benchmark"
@@ -27,6 +29,15 @@ def render(out, catalog, header, footer, guide):
         if run["plugin"] != name:
             raise ValueError(f"Expected {name}")
         image = instrument["art"] + ".png"
+        slug = name.lower()
+        # Offline workspaces can stage the sibling files. Pages serves the same
+        # content-addressed assets from each instrument without a second Git copy.
+        media = HERE.parents[2] / name / "benchmark/audio"
+        if payload.get("clips") and media.is_dir():
+            stage_clips(payload, media, folder / slug / "audio")
+        elif payload.get("clips"):
+            owner, project = guide(name).split("/")[-2:]
+            payload["clipRoot"] = f"https://{owner}.github.io/{project}/benchmark/audio/"
         content = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace(
             "<", r"\u003c"
         )
@@ -48,7 +59,6 @@ def render(out, catalog, header, footer, guide):
                 'href="' + guide(name) + '/blob/main/benchmark/cases.json"',
             )
         )
-        slug = name.lower()
         (folder / slug).mkdir(exist_ok=True)
         (folder / slug / "index.html").write_text(detail)
         cases = run["cases"]
@@ -72,6 +82,12 @@ def render(out, catalog, header, footer, guide):
             profiles.append(
                 {
                     "product": name,
+                    "clipRoot": payload.get("clipRoot", slug + "/audio/"),
+                    "strokes": [
+                        {"title": f"{c['gesture']} · {c['reference']}", "tracks": tracks}
+                        for c, tracks in zip(cases, payload.get("clips", []))
+                        if c["verified"] == (key == "verified")
+                    ],
                     "baseline": comparison,
                     "revision": baseline["revision"][:8],
                     "title": name + " · " + instrument["family"] + " · " + key,

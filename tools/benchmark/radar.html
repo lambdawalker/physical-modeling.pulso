@@ -51,6 +51,7 @@
     <div><h2>Acoustic profile</h2><div class="rad-about">Nine gaps from the recordings. Closer to the center is better.</div></div>
     <div class="rad-controls"><select id="radarCase" aria-label="Acoustic profile"></select><select id="radarVelocity" aria-label="Radar velocity"></select></div>
   </div>
+  @@PLAYER@@
   <div class="rad-body">
     <div class="rad-plot"><svg viewBox="0 0 570 420" role="img" aria-label="Radar of acoustic errors, with exact values in the adjoining list"></svg></div>
     <div class="rad-list">
@@ -121,8 +122,8 @@ const drawRadar = (()=>{
     const values=axes.map(([k])=>avg(rows,k)),prior=axes.map(([k])=>avg(overlay,k));
     const coincident=values.every((v,i)=>v===prior[i]);
     const max=Math.max(...values,...prior);
-    const cap=find('input').checked?1:Math.min(1,Math.max(.25,Math.ceil(max*4)/4));
-    find('input').onchange=()=>draw(rows,name,overlay,comparison);
+    const cap=find('#unitScale').checked?1:Math.min(1,Math.max(.25,Math.ceil(max*4)/4));
+    find('#unitScale').onchange=()=>draw(rows,name,overlay,comparison);
     find('.rad-range').textContent='Center 0   ·   Rings '+[1,2,3,4].map(i=>fmt(cap*i/4)).join('  /  ');
     find('.rad-key').replaceChildren();
     for(const title of ['VST · '+name,comparison+(coincident?' (overlap)':'')]){
