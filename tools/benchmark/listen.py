@@ -14,7 +14,7 @@ from pathlib import Path
 import imageio_ffmpeg
 import numpy as np
 
-from bench import Host, PARTS, RATE, ROOT, TAKES, build_host, digest, dump, features, median
+from bench import stereo_module, Host, PARTS, RATE, ROOT, TAKES, build_host, digest, dump, features, median
 from report import generate
 from summary import published
 
@@ -51,7 +51,7 @@ def render(name, host):
     repo = ROOT / name
     folder = repo / "benchmark"
     run = published(folder)
-    binary = repo / f"bin/{name}.vst3/Contents/x86_64-linux/{name}.so"
+    binary = stereo_module(repo)
     if not run or digest(binary.read_bytes()) != run["binary"]:
         raise ValueError(f"{name}: use the exact VST3 from the latest workspace report")
     dest = folder / "audio"

@@ -35,8 +35,8 @@ For shared development use `make -C Common test audit` and `make -C Art test che
 make -C "$product/Source" -j2 vst3
 make -C "$product/Source" -j2 MULTI=1 vst3
 checker="$product/Source/vendor/pulso/common/tools/check_vst3.py"
-uv run "$checker" "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
-uv run "$checker" --load "$product/bin/$product.vst3" "$product/bin/${product}Multi.vst3"
+uv run "$checker" --product-dir "$product" "$product/bin"
+uv run "$checker" --load --product-dir "$product" "$product/bin"
 ```
 
 Use `--load` only for trusted native modules. Inspect factory classes and confirm the editor opens in a host. A structurally valid bundle can still have a missing editor or a silent processor.

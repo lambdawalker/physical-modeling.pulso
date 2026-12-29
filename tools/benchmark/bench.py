@@ -54,6 +54,19 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-C", repo, *args], text=True).strip()
 
 
+def stereo_module(repo, bin_dir=None):
+    """Use the release specified by the product, even if an older build is present."""
+    folder = bin_dir or repo / "bin"
+    name = repo.name
+    version = (repo / "VERSION").read_text().strip()
+    current = f"{name}-{version}"
+    if (folder / f"{current}.vst3").exists() or (
+        not bin_dir and "PULSO_VERSIONED_VST3 := 1" in (repo / "Source/Makefile").read_text()
+    ):
+        name = current
+    return folder / f"{name}.vst3/Contents/x86_64-linux/{name}.so"
+
+
 class Service:
     """Local Pulso MCP server using Streamable HTTP with JSON responses."""
 
@@ -303,12 +316,7 @@ def product(root, name, args, host, client):
         0.35,
     ):
         raise ValueError("Wrong MIDI timing or sample rate")
-    binary = (
-        (args.bin_dir or repo / "bin")
-        / (name + ".vst3")
-        / "Contents/x86_64-linux"
-        / (name + ".so")
-    )
+    binary = stereo_module(repo, args.bin_dir)
     hashes = acquire(repo, spec["cases"], client)
     metric = sha_tools()
     if not binary.is_file():

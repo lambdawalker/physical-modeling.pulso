@@ -89,6 +89,8 @@ Pulso/tools/benchmark/run Cuero
 python3 Pulso/tools/benchmark/summary.py Cuero --fail-on-regression
 ```
 
+The runner and clip renderer select the stereo bundle matching each instrument’s `VERSION`, for example `Cuero/bin/Cuero-2.0.0.vst3`. An explicit `--bin-dir` also accepts an unversioned historical bundle.
+
 Omit the instrument names to run all seven already-built VST3s. A build must be fresh for the recorded Git revision to describe its sound. Each run records the actual binary SHA-256, revision, time, profile ranges and source edit flag. Rebuild before retesting edits. The default score compares the most recent local checkout run to the first baseline. Inspect individual rows even if the mean improves. These commands also work offline once the references are cached.
 
 ```bash
