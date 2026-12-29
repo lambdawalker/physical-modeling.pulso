@@ -610,7 +610,23 @@ def main():
     parser.add_argument(
         "--fetch", action="store_true", help="Fill missing local reference caches"
     )
+    parser.add_argument("--full", action="store_true",
+                        help="Score, diagnose and render the listening clips")
+    parser.add_argument("--compare", action="store_true",
+                        help="With --full, also render private recorded comparisons")
+    parser.add_argument("--lab", action="store_true",
+                        help="Measure the additional diagnostic suite after scoring")
+    parser.add_argument("--lab-only", action="store_true",
+                        help="Add diagnostics to the latest matching workspace report")
+    parser.add_argument("--jobs", type=int, default=3, choices=range(1, 17),
+                        help="Parallel patch probes in the diagnostic suite")
     args = parser.parse_args()
+    if args.compare and not args.full:
+        parser.error("--compare requires --full or use run --listen --compare")
+    if args.full and args.lab_only:
+        parser.error("--full and --lab-only cannot be combined")
+    if (args.lab or args.lab_only or args.full) and (args.history or args.bin_dir):
+        parser.error("Diagnostics require a current workspace build")
     names = args.instruments or PARTS
     if not set(names) <= set(PARTS) or len(set(names)) != len(names):
         parser.error("Unknown product")
@@ -644,6 +660,12 @@ def main():
                             f"{name:9} {entry['measured'][:19]} {entry['revision'][:9]} {k:12} {x:.5f} delta {x - base[k]['distance']:+.5f}"
                         )
         return
+    if args.lab_only:
+        from lab import investigate
+
+        for name in names:
+            investigate(name, args.jobs)
+        return
     api = Service() if args.fetch else None
     with tempfile.TemporaryDirectory() as tmp:
         host = Path(tmp) / "host"
@@ -651,6 +673,17 @@ def main():
         for name in names:
             try:
                 product(ROOT, name, args, host, api)
+                if args.lab or args.full:
+                    from lab import investigate
+
+                    investigate(name, args.jobs)
+                if args.full:
+                    # Use the media script's own dependency set. Keep encoder
+                    # packages optional for read-only and measurement commands.
+                    renderer = ["uv", "run", "--script", HERE / "listen.py"]
+                    subprocess.run([*renderer, name], check=True)
+                    if args.compare:
+                        subprocess.run([*renderer, "--compare", name], check=True)
             except Exception as exc:
                 raise RuntimeError(f"{name}: {exc}") from exc
 

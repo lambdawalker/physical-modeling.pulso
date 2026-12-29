@@ -11,6 +11,12 @@ Use the [Pulso measurement examples](../agents/sound.md#fit-evidence-in-stages).
 3. Group by instrument, technique, force, zone and support. Assign fitting and comparison strikes **before** estimating coefficients. Prefer independent sessions when available. Mark hits taken from the same compressed demo as such. A gesture with one example can inform a provisional fit, with no independent score for that gesture.
 4. Save the baseline engine revision, model parameters, event list, rate, velocity, mic setup, variation seed and gain. Disable room, bleed, effects and variation when isolating the body. Render matched gestures. Align all windows to the same onset convention and keep the tail until it reaches the noise floor or the next event.
 
+## Inspect the benchmark before fitting
+
+Use the [diagnostic views](../docs/benchmark.md#use-the-next-improvements-panel) to identify the dominant time and frequency region, then inspect individual modes. Check for references sharing a note and profile with very different spectra or tails. Keep the current mapping frozen during the comparison. Record a proposed split separately if the evidence supports it.
+
+Use changes from one-control trials to propose a mechanism. Evaluate the change on nearby articulations and keep a change log for rejected approaches. Never include additional sessions in the fit. Distinguish extra velocities used for model selection from an independent test.
+
 ## Fit and listen
 
 - Compare attack, early ring and late ring separately. Track recurring narrow peaks, near pairs, band balance and amplitude envelopes across multiple window lengths. Identify the mode used as tuning reference. The loudest partial can be several times higher.

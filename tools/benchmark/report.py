@@ -9,7 +9,16 @@ import tempfile
 from pathlib import Path
 
 from summary import compare, published
-from pages.scores import radar_widget, stage_clips, playback_description
+
+# summary adds the shared tools directory when run from a product checkout.
+# isort: split
+from pages.scores import (
+    lab_widget,
+    measurements,
+    playback_description,
+    radar_widget,
+    stage_clips,
+)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -28,6 +37,30 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_lab(folder, run):
+    """Resolve the supplemental data by binary, scoring protocol and validation set."""
+
+    def matches(data):
+        return (
+            data
+            and data.get("version") == 1
+            and all(data.get(key) == run[key] for key in ("binary", "protocol"))
+            and data.get("validation") == run.get("validation", {})
+            and len(data.get("cases", [])) == len(run["cases"])
+        )
+
+    for path in sorted((folder / "runs/lab").glob("*.json"), reverse=True):
+        data = read(path)
+        if matches(data):
+            return data
+    page = folder / "index.html"
+    if page.is_file():
+        data = measurements(page.read_text()).get("lab")
+        if matches(data):
+            return data
+    return None
+
+
 def generate(folder, output_folder=None):
     output_folder = output_folder or folder
     base = read(folder / "baseline.json")
@@ -36,8 +69,10 @@ def generate(folder, output_folder=None):
     # Archived external binaries do not replace the latest workspace result.
     paths = sorted((folder / "runs").glob("*.json"), reverse=True)
     records = [read(path) for path in paths]
+    published_targets = []
     if not any(not r["external"] for r in records) and (cached := published(folder)):
         records.append(cached)
+        published_targets = measurements((folder / "index.html").read_text())["targets"]
     records.append(base)
     records.extend(map(read, sorted(folder.glob("previous-*.json"))))
     distinct = {}
@@ -97,6 +132,7 @@ def generate(folder, output_folder=None):
                         )
                     }
                     | {"radar": row["radar"]}
+                    | ({"distance": row["distance"]} if key == "values" else {})
                     for row in c[key]
                 ]
                 for c in match["cases"]
@@ -119,19 +155,44 @@ def generate(folder, output_folder=None):
             for b in comparisons
         ],
     }
+    # A fresh checkout has report summaries but no private run archive.
+    # Keep its selectable comparisons when regenerating just the interface.
+    if published_targets:
+        by_binary = {item["binary"]: item for item in published_targets}
+        for item in payload["targets"]:
+            if item["diagnostics"] or item["binary"] not in by_binary:
+                by_binary[item["binary"]] = item
+        payload["targets"] = list(by_binary.values())
+    lab = load_lab(folder, payload["current"])
+    if lab:
+        payload["lab"] = lab
     manifest = output_folder / "audio/index.json"
     if manifest.is_file():
         media = read(manifest)
-        if all(media[k] == payload["current"][k] for k in ("binary", "protocol")):
+        run = payload["current"]
+        if all(media[k] == run[k] for k in ("binary", "protocol")) and media.get(
+            "validation", {}
+        ) == run.get("validation", {}):
             payload["clips"] = media["clips"]
             if media.get("paired"):
                 payload["paired"] = True
-            stage_clips(payload, manifest.parent)
+            if (
+                lab
+                and media.get("blind")
+                and media["blind"]["previous"] == lab.get("previous", {}).get("binary")
+            ):
+                payload["blind"] = media["blind"]
+            stage_clips(
+                payload,
+                manifest.parent,
+                private=output_folder == folder / "private/comparison",
+            )
     image = (ROOT / "Art/docs" / (family.lower() + ".png")).read_bytes()
     page = (
         (HERE / "template.html")
         .read_text(encoding="utf-8")
         .replace("@@RADAR@@", radar_widget())
+        .replace("@@LAB@@", lab_widget())
     )
     data = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace(
         "<", r"\u003c"

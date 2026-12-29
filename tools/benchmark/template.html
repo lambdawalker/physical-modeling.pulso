@@ -170,6 +170,8 @@ a{color:var(--mint)}
  .grid{display:block}.inspector{position:static;margin-top:20px;break-inside:avoid}
  .metrics,.hero,tr{break-inside:avoid}
 }
+.report-links{display:flex;align-items:center;gap:8px 18px;margin:8px 0;flex-wrap:wrap}
+.report-links a{font-weight:550;font-size:14px;text-underline-offset:3px}
 #dataset{width:max-content;max-width:100%;flex-wrap:wrap}
 .no-history tr>:last-child{display:none}
 #diagnostics h2{margin-bottom:14px}
@@ -196,10 +198,15 @@ a{color:var(--mint)}
 </section></div>
 <div class="top"><div id="cohort"></div><label>Compare with <select id="target"></select></label></div>
 <p id="coverage"></p>
+<div class="report-links">
 <div id="dataset" class="tabs" aria-label="Recording set"></div>
+<a href="#lab" id="showGuidance" hidden>Next improvements ↓</a>
+<a href="#lab" id="showBlind" hidden>Blind test ↓</a>
+</div>
 @@RADAR@@
+@@LAB@@
 <details><summary>How the nine axes work</summary>
-<p>@@PLAYBACK@@ The player names one stroke and velocity even when the chart shows an average. Changing the comparison build affects the chart only.</p>
+<p>@@PLAYBACK@@ The player names one stroke and velocity even when the chart shows an average. Changing the comparison build updates the radar, score change and stroke table. The guidance panel and blind test use the saved previous test.</p>
 <p>The center is zero error. The outer ring grows in steps of 0.25 to fit the largest value. Use Fixed scale to keep the same range while changing selections. Select an axis for its definition. Unavailable points leave a gap.</p>
 <p>Spectrum, envelope, attack, evolution and auditory bands compare energy distributions. Variation compares the spread between repeated hits. Peaks measure frequency mismatch relative to the higher frequency of each pair. Decay and velocity response are scaled to 60 dB and 18 dB, capped at one. Velocity response compares all softer levels with the strongest and stays fixed across individual velocities.</p>
 <p>The three-part distance always uses the main recording set. The radar shows each error independently. The stereo readings below are separate because the original microphone placement is unknown.</p></details>
@@ -242,7 +249,7 @@ a{color:var(--mint)}
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
-const {current,targets,baseline,clips,paired,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
+const {current,targets,baseline,clips,paired,lab,blind,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
 const all=current.cases, groups=[...new Set(all.map(c=>c.verified))].sort().reverse();
 let group=groups[0], selected, velocity=85;
 const fmt=(v,n=4)=>v.toFixed(n);
@@ -267,7 +274,8 @@ function switcher(parent,values,active,call){
 byId('meta').innerHTML='Build <code>'+esc(tag(current))+'</code> &nbsp; · &nbsp; 48 kHz<br>'+stamp(current.measured);
 byId('identity').textContent='VST3 SHA-256 '+current.binary+' · Protocol '+current.protocol+(current.dirty?' · Local source edits':'');
 for(const [i,b] of targets.entries()){
-  byId('target').add(new Option((currentRef(b)?'Baseline':'Build')+' · '+tag(b),String(i)));
+  const role=currentRef(b)?'Baseline':b.binary===lab?.previous?.binary?'Previous test':'Build';
+  byId('target').add(new Option(role+' · '+tag(b),String(i)));
 }
 // When current equals baseline, reveal a genuine earlier build where available.
 let targetIndex=targets.findIndex(b=>currentRef(b));
@@ -280,6 +288,8 @@ if(current.diagnostics && !targets[targetIndex].diagnostics?.values){
   const earlier=targets.findIndex(b=>b.diagnostics?.values && !b.dirty && !b.external);
   if(earlier>=0)targetIndex=earlier;
 }
+const previousIndex=targets.findIndex(b=>b.binary===lab?.previous?.binary&&b.diagnostics?.values);
+if(previousIndex>=0)targetIndex=previousIndex;
 byId('target').value=String(targetIndex);
 const errors = [
   ['evolution','Time / frequency',3],['attack','Attack · 20 ms',3],
@@ -319,12 +329,29 @@ function diagnostics(){
   const rows=c[pool], ix=pool==='values'?rows.findIndex(v=>v.velocity===velocity):detailVelocity;
   const v=rows[ix];
   const chosen=radarVelocity??v.velocity;
+  instrumentLab.show({current,lab,blind,paired,clipRoot,index:selected,pool,velocity:chosen,
+    priorSteps:targets.find(t=>t.binary===lab?.previous?.binary)?.diagnostics?.values,
+    select(index,value){
+      if(all[index].verified!==group){
+        group=all[index].verified;
+        cohortTabs();
+      }
+      selected=index;
+      scope='hit';
+      radarVelocity=value;
+      if(pool==='values')velocity=value;
+      else detailVelocity=all[index][pool].findIndex(row=>row.velocity===value);
+      display();
+    }
+  });
+  const clipKey=v=>paired&&pool==='session'?'session-'+v:v;
   for(const button of document.querySelectorAll('.play-hit')){
     const i=Number(button.dataset.index), hit=all[i];
-    button.dataset.clip=clipRoot+clips[i][chosen];
+    button.dataset.clip=clipRoot+clips[i][clipKey(chosen)];
     button.setAttribute('aria-label','Play '+hit.gesture+' · '+hit.reference+' at velocity '+chosen);
   }
-  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks:clips[selected],paired},clipRoot,rows.map(r=>r.velocity),chosen);
+  const tracks=clips&&Object.fromEntries(rows.map(r=>[r.velocity,clips[selected][clipKey(r.velocity)]]));
+  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks,paired},clipRoot,rows.map(r=>r.velocity),chosen);
   caseMenu.replaceChildren(new Option('All '+label(group).toLowerCase()+' strokes','all'));
   all.forEach((x,i)=>{if(x.verified===group)caseMenu.add(new Option(x.preset+' · '+x.reference+' ('+x.note+')',String(i)))});
   caseMenu.value=scope==='group'?'all':String(selected);
@@ -399,9 +426,9 @@ function display(){
  byId('subset').textContent=label(group);
  byId('score').textContent=fmt(score,5);
  byId('delta').className='delta '+color(diff);
- byId('delta').textContent=same?'Baseline':signed(diff,5)+(stable(diff)?' stable':diff<0?' closer':' worse');
+ byId('delta').textContent=same?'Baseline':signed(diff,5)+(Math.abs(diff)<.000005?' unchanged':diff<0?' closer':' farther');
  byId('meter').innerHTML=meter(score,same?null:old);
- byId('coverage').textContent=list.length+' cases  ·  '+list.length*9+' recordings  ·  '+(group?'The service verified the reference labels.':'Gesture matches are provisional. Confirm the stroke before tuning.')+(same?'':('  ·  '+list.filter(c=>c.change<-.005).length+' improved, '+list.filter(c=>c.change>.005).length+' worse'));
+ byId('coverage').textContent=list.length+' cases  ·  '+list.length*9+' recordings  ·  '+(group?'The service verified the reference labels.':'Gesture matches are provisional. Confirm the stroke before tuning.')+(same?'':('  ·  '+list.filter(c=>c.change<-.005).length+' fell by more than 0.005, '+list.filter(c=>c.change>.005).length+' rose by more than 0.005'));
  const main=current[group?'verified':'provisional'];
  byId('components').innerHTML=[['spectrum','Spectrum',1,'50% weight'],['envelope','Envelope',1,'35% weight'],['dynamics','Dynamics',18,'15% weight']].map(([k,title,max,weight])=>'<section><div class="row"><h3>'+title+'</h3><strong>'+fmt(main[k],k==='dynamics'?2:4)+(k==='dynamics'?' dB':'')+'</strong></div>'+meter(Math.min(1,main[k]/max))+'<small>'+weight+' &nbsp; · &nbsp; '+({spectrum:'Tone and resonance',envelope:'Attack and decay',dynamics:'Velocity response'})[k]+'</small></section>').join('');
  const order={distance:(x,y)=>y.distance-x.distance,loss:(x,y)=>y.change-x.change,gain:(x,y)=>x.change-y.change,source:(x,y)=>x.source-y.source};
@@ -435,11 +462,34 @@ function display(){
  });
  showDetail();
 }
-if(groups.length>1){
- byId('cohort').className='tabs';
- const tabs=()=>switcher(byId('cohort'),groups.map(g=>[g,label(g)+' strokes']),group,g=>{group=g;scope='group';radarVelocity=null;tabs();display()});
- tabs();
-}else byId('cohort').innerHTML='<h2>Reference match</h2>';
+const query=new URLSearchParams(location.search);
+if(query.get('compare')==='baseline'){
+  const index=targets.findIndex(currentRef);
+  if(index>=0)byId('target').value=String(index);
+}
+if(query.has('stroke')){
+  const index=Number(query.get('stroke')), v=Number(query.get('velocity'));
+  if(Number.isInteger(index)&&all[index]){
+    group=all[index].verified;
+    selected=index;
+    scope='hit';
+    if(all[index].values.some(row=>row.velocity===v))radarVelocity=velocity=v;
+  }
+}
+function cohortTabs(){
+  byId('cohort').className='tabs';
+  switcher(byId('cohort'),groups.map(g=>[g,label(g)+' strokes']),group,g=>{
+    group=g;scope='group';radarVelocity=null;cohortTabs();display();
+  });
+}
+if(groups.length>1)cohortTabs();
+else byId('cohort').innerHTML='<h2>Reference match</h2>';
+if(lab){
+  byId('showGuidance').hidden=false;
+  byId('showGuidance').onclick=()=>instrumentLab.choose('Guidance');
+  byId('showBlind').hidden=!blind;
+  byId('showBlind').onclick=()=>instrumentLab.choose('Blind test');
+}
 byId('sort').onchange=()=>{selected=undefined;display()};
 byId('target').onchange=display;
 byId('print').onclick=()=>window.print();
@@ -447,11 +497,18 @@ byId('export').onclick=()=>{
  const target=targets[+byId('target').value];
  const fields=['plugin','revision','against','label','preset','source','reference','note','gesture','velocity','distance','case_distance','prior_case','case_delta','spectrum','envelope','dynamics','ref_centroid','centroid','ref_tail','tail','ref_db','db','ref_onset','onset'];
  const axes=Object.keys(all[0].values[0].radar);
- fields.push('dataset',...Object.keys(all[0].values[0].acoustic),...axes.map(k=>'radar_'+k));
+ fields.push('prior_velocity','velocity_delta','dataset',...Object.keys(all[0].values[0].acoustic),...axes.map(k=>'radar_'+k));
  const csv=[fields.join(',')];
  for(const [i,c] of all.entries())for(const dataset of ['values','check','session'])for(const row of c[dataset]||[]){
    const record={...c,...row,...row.acoustic,dataset,plugin:current.plugin,revision:current.revision,against:target.revision,label:label(c.verified),case_distance:c.distance,prior_case:target.scores[i],case_delta:c.distance-target.scores[i]};
    for(const k of axes)record['radar_'+k]=row.radar[k];
+   if(dataset==='values'){
+     const earlier=target.diagnostics?.values?.[i]?.[c.values.indexOf(row)]?.distance;
+     if(Number.isFinite(earlier)){
+       record.prior_velocity=earlier;
+       record.velocity_delta=row.distance-earlier;
+     }
+   }
    if(dataset!=='values')for(const k of ['distance','case_distance','prior_case','case_delta','dynamics'])record[k]='';
    csv.push(fields.map(k=>'"'+String(record[k]??'').replaceAll('"','""')+'"').join(','));
  }
@@ -462,6 +519,7 @@ byId('export').onclick=()=>{
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
 display();
+if(blind && query.get('view')==='blind')instrumentLab.choose('Blind test');
 </script>
 </body>
 </html>

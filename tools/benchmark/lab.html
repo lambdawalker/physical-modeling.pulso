@@ -1,0 +1,81 @@
+<style>
+#lab{margin:20px 0;--blue:#7ab9ff;--hot:#ff956e;scroll-margin-top:15px}
+#lab .lab-head,#lab .lab-actions,#lab .lab-tabs,#lab .lab-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#lab .lab-head{justify-content:space-between;padding:16px 20px 13px}
+#lab .lab-head small{display:block;line-height:1.6;margin-top:3px}
+#lab .lab-actions{min-width:0}
+#lab button,#lab select{font-size:13px;padding:7px 11px}
+#lab select{max-width:100%;min-width:0;text-overflow:ellipsis}
+#lab .lab-tabs{padding:0 20px;border-bottom:1px solid var(--line);gap:4px}
+#lab .lab-tabs button{border:0;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;background:none;color:var(--muted);font-weight:550;padding:10px}
+#lab .lab-tabs button:hover{background:var(--hover);color:var(--ink)}
+#lab .lab-tabs button[aria-pressed=true]{color:var(--mint);background:#19302c;border-color:var(--mint)}
+#lab .lab-view{padding:20px;line-height:1.55}
+#lab .lab-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:22px}
+#lab .lab-columns>article{min-width:0}
+#lab h3{font-size:17px;margin:0 0 8px}
+#lab h4{font-size:14px;margin:0 0 5px}
+#lab p{margin:6px 0 10px;color:#c2cdd4;max-width:93ch}
+#lab .reading{font:500 20px/1.5 var(--mono);color:var(--ink);letter-spacing:-.04em}
+#lab .great{color:var(--mint)}
+#lab .caution{color:var(--orange)}
+#lab .warn{color:var(--red)}
+#lab button.lab-link{color:var(--mint);background:none;border:none;text-decoration:underline;text-underline-offset:3px;padding:3px 0;text-align:left}
+#lab .lab-scroll{max-width:100%;overflow:auto;margin:12px 0}
+#lab table td,#lab table th{white-space:nowrap;padding:8px 11px;text-align:right;font-size:12px}
+#lab table th{font-size:10px}
+#lab table td:first-child,#lab table th:first-child{text-align:left;position:sticky;left:0;background:var(--box)}
+#lab table tbody tr:hover td{background:var(--hover)}
+#lab td{font-family:var(--mono)}
+#lab .lab-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+#lab .lab-controls{margin:10px 0;gap:10px}
+#lab .lab-controls label{display:flex;align-items:center;gap:10px;white-space:nowrap;max-width:100%}
+#lab .difference{width:100%;height:290px;display:block;border-radius:5px;background:#101418;outline-offset:3px}
+#lab .difference:focus-visible{outline:2px solid var(--mint)}
+#lab .build-change{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:16px;padding:13px 16px;background:#10171d;border-radius:8px}
+#lab .build-change p{margin:3px 0 0}
+#lab .lab-priority{margin:18px 0 0;border-top:1px solid var(--line);padding:13px 0 0}
+#lab .lab-priority summary{font-size:14px;font-weight:600;color:var(--mint);cursor:pointer}
+#lab .map-key{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+#lab .scale{display:inline-block;width:122px;height:8px;background:linear-gradient(90deg,#559ff5,#283139,#ff895f);border-radius:5px}
+#lab .lab-controls output{font:13px var(--mono);color:var(--ink);margin-right:auto}
+#lab .trace{width:100%;max-height:235px;display:block;overflow:visible}
+#lab .trace text{font:11px var(--mono);fill:var(--muted)}
+#lab .lab-key{font-size:13px;color:var(--muted);margin-bottom:12px}
+#lab .lab-key span{margin-right:18px;white-space:nowrap}
+#lab .lab-trial{max-width:720px}
+#lab .trial-play{font-size:15px;padding:10px 22px;min-width:108px}
+#lab .trial-play[aria-pressed=true]{background:var(--mint);color:#0d231e}
+#lab .trial-play.heard{border-color:var(--mint)}
+#lab button:disabled{opacity:.5;cursor:default}
+#lab .trial-choices{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+#lab .lab-values{display:flex;gap:5px 21px;flex-wrap:wrap;margin:10px 0 14px;font:13px var(--mono)}
+@media(max-width:700px){
+ #lab .lab-head,#lab .lab-view{padding:14px}
+ #lab .lab-tabs{padding:0 10px 5px;gap:2px}
+ #lab .lab-tabs button{font-size:12px;padding:8px}
+ #lab .lab-actions select:first-child{width:100%}
+ #lab .lab-controls{gap:7px}
+ #lab .difference{height:235px}
+ #lab .lab-columns{gap:15px}
+ #lab table td:first-child button{max-width:154px;white-space:normal}
+ #lab .build-change{gap:4px;padding:11px}
+ #lab .lab-controls output{flex-basis:100%}
+}
+</style>
+<section class="card" id="lab" hidden aria-labelledby="labTitle">
+ <div class="lab-head">
+  <div><h2 id="labTitle">Next improvements</h2><small id="labCaption"></small></div>
+  <div class="lab-actions">
+   <select id="labCase" aria-label="Diagnostic stroke"></select>
+   <select id="labVelocity" aria-label="Diagnostic velocity"></select>
+   <button id="labDownload" type="button">Export data ↓</button>
+  </div>
+ </div>
+ <div id="labTabs" class="lab-tabs" role="group" aria-label="Diagnostic views"></div>
+ <div id="labView" class="lab-view"></div>
+</section>
+<script>
+@@BLIND_JS@@
+@@LAB_JS@@
+</script>

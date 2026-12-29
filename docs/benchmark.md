@@ -23,7 +23,7 @@ Pulso/tools/benchmark/run --listen Cuero Dueto
 uv run Pulso/tools/pages/scores.py
 ```
 
-The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. The default mode only needs the plug-in. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
+The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. Ordinary previews need the measured plug-in. Blind previews also need the archived earlier binary. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
 
 ### Listen to the VST3 and sample side by side
 
@@ -37,6 +37,43 @@ Pulso/tools/benchmark/run --listen --compare
 Open `Comparisons/benchmark/index.html`. Each MP3 plays **VST3 → Sample → VST3 → Sample**. The highlighted label follows playback and seeking. The renderer checks each WAV against its stored digest and uses takes 1 and 2 from both sources. It aligns the four attacks and preserves the recorded levels. Scoring still uses all three takes per source.
 
 The private reports live in each instrument’s ignored `benchmark/private/comparison/`. Keep the comparison folder and its MP3s local.
+
+## Use the next improvements panel
+
+Choose a stroke and velocity on the collection page. Compare with **Previous test** or **Original baseline**. **Inspect strokes** carries that comparison into the instrument report. **Blind test** opens the listening comparison at the same stroke and velocity. The **Next improvements** link on each report goes straight to the controls. Change the stroke there to update the radar and player together. **Export data** saves the supplemental JSON, including measurements for all setups. The CSV includes the original per-velocity measurements, the selected comparison distances where available and the change at each main velocity.
+
+### Start with a specific change
+
+1. Open **Guidance**. Read the signed difference in pitch, the time of the attack peak and the time to 90% of energy. Expand **Priorities** to rank the group by distance above the reference's own spectral and envelope spread. Choose a row to inspect the velocity with the largest mismatch.
+2. Check for **Review the shared profile**. A single note and identical parameter overrides produce the same synthesized response, even when several source presets have different sounds. The table links to each of those recordings. Compare the peak frequency, sustain and gesture labels. Where the labels are confirmed and the difference repeats, try a separate profile in a future mapping.
+3. Inspect **Difference map** and **Resonances** to decide which part of the sound needs work. Click a cell or use the arrow keys. Blue means the synthesized strike lacks energy in that time and frequency region. Orange means excess. An early excess suggests checking the contact. A narrow band late in the sound suggests checking the lifetime of that mode.
+4. Open **Sensitivity**. Choose a radar axis or the distance column to rank the experiments. Each row comes from a real VST3 render with one physical parameter changed in host units. Negative changes improve the selected measure. Compare the three velocities, the effect on other strokes and the interval on the distance change. The most promising setting may hurt another gesture.
+5. Check **Velocity**, **30 hits** and **Performance & CPU** before keeping an adjustment. Listen in an actual phrase and compare the attacks at matched level. A good isolated hit can still sound mechanical during a roll.
+6. Expand the build comparison under **Guidance** to see the mean change and every individual outcome against the prior measured build. Select **Extra velocities** or **Separate session** where available to repeat the comparison on another inventory. Control recommendations use only the main takes. A positive change on a check needs review even if the main distance falls.
+
+### Interpret the evidence
+
+The main distance, radar and stereo readings keep their original definitions. These additional measurements help explain a result.
+
+| Measurement | Method and limits |
+|---|---|
+| Profile conflict | Compare matching note and parameter setups. Subtract the larger within-recording spread from the median cross-recording gap, using 0.50 spectrum plus 0.35 envelope. Excess above 0.035 at two or more velocities flags a review. Verify the label before splitting anything. |
+| Control trials | Change one of five or six relevant controls per product in each legal direction. Test each discrete scraper choice. Replay all nine main hits with a fresh instance per setting. Shared change averages every tested stroke with those overrides and that setting. |
+| First experiment | Require a mean reduction greater than 0.00025 and improvements at two or more velocities. Prefer settings without other stroke regressions above 0.005, then those with a paired interval below zero. The ranking does not model interactions between controls. |
+| Uncertainty | Resample the three takes independently on each side at each velocity, then recompute all nine pairs, their medians and the dynamics anchor. The 2.5th and 97.5th percentiles of 2,000 deterministic replicates form the interval. Comparisons reuse the same draw indices across builds. Three takes give a coarse estimate. Repeated source files reduce evidence. These intervals are per stroke, with no correction for multiple comparisons or selection. |
+| Signed energy map | Compare median normalized stereo power in 41 auditory bands over 31 intervals. Time bins widen from 10 to 100 ms. Hide cells more than 60 dB below the joint maximum on both sides. The color scale saturates at ±30 dB. The initial outline locates the largest squared difference of square-root powers. |
+| Resonance tracks | Start with the strongest peaks of the first 80 ms. Follow local maxima in 40 ms windows through 480 ms and require observations in at least two takes. Report relative strength, pitch drift and loss up to the last usable window. A weak or unmatched partial stays unpaired. |
+| Expression | Sweep 16 velocities from 1 to 127 with three strikes each. Mark drops above 1 dB or centroid jumps above 0.6 octave. For each flag, repeat 24 pairs from matching initial states at the two velocities. Use the median of within-pair changes to separate a velocity issue from player variation. Separately render 30 strikes at 85 without resetting the player. Compare 10th, 50th and 90th percentiles of level, peak frequency, centroid, attack time and sustain. The main recording set still has only three takes at 85. |
+| Interaction | A second hit at 18 ms is compared with the linear sum of two isolated strikes. The stop occurs 12 ms after detected onset. Compare energy 15–200 ms after it against a free strike. Two 16-hit sequences at 64 ms spacing test repeated and alternating strokes. Residual level uses 400–1,000 ms after the last onset. |
+| Processor cost | A separate [timing host](../tools/benchmark/performance.cpp) checks a single strike against the scoring host, then measures processor thread CPU time inside each VST3 callback at 48 kHz and 256 frames. The table shows the median of three runs for mean and 95th-percentile load relative to one core. Compare builds on the same machine under similar load. UI, device latency and other DAW work are excluded. |
+
+### Listen blind
+
+Open **Blind test** after measuring and archiving two distinct compatible builds. The public test asks which synthesized take you prefer. The local comparison adds **Reference** and asks which version is closer to it. Use headphones or the same monitors throughout the test.
+
+Play every clip to its end, then choose A, B or no preference. The order of the two builds is randomized for each stroke, velocity and inventory. The report reveals the versions after the vote. **Next stroke** skips completed trials in that group. **Export votes** saves a JSON file with the order, choices, clip names, inventory and exact build identities. A new protocol or recording inventory gets a separate tally. Votes stay in the browser where storage is available. A browser that blocks storage keeps votes only for the page session. These choices never change the numerical score.
+
+The blind player uses the first take, aligned with 40 ms of lead-in and a common 74,000-frame duration. It matches integrated stereo energy, reserves peak headroom and checks the decoded MP3. Encoding stops if the level misses the target by more than 0.05 dB or clips. Equal energy cannot guarantee equal perceived loudness. Use the ordinary player to assess performance dynamics.
 
 ## Read the nine-axis radar
 
@@ -71,7 +108,9 @@ Cuero and Dueto have a second locked inventory in `benchmark/check.json`. It cov
 
 For independent validation, obtain another recording session with known strokes, velocities and matching instruments. Before fitting, put the full set in `benchmark/private/session/`, using the main inventory filenames, velocities, timing and format. Use separate stereo 48 kHz, 24-bit PCM WAVs of two seconds each with the strike at 100 ms. The next run checks every file, rejects exact reuse across collections, saves `session.json` checksums and exposes **Separate session**. Session recordings are local only. A checksum cannot certify independence, so keep the recording provenance and exclusions with the private audio. Never tune against a reserved session. Comparing builds requires identical validation inventories.
 
-## Current baseline
+## Fixed protocol 3 baseline
+
+See the [seven-instrument tuning study](../studies/benchmark-2026-12-29.md) for the latest measured changes against the preceding builds. The table below preserves the starting point of the series.
 
 The 80 cases cover 720 isolated stereo recordings. Each case fixes a service preset, source MIDI number, plug-in MIDI number and profile. Nine recordings cover three velocities and three takes per case. The VST3 plays the same velocities three times each. Open the report under each sibling checkout for the individual strokes, including which note and gesture to investigate first.
 
@@ -102,6 +141,26 @@ Pulso/tools/benchmark/run Cuero
 python3 Pulso/tools/benchmark/summary.py Cuero --fail-on-regression
 ```
 
+For the complete benchmark, build each product first. Run the following from the workspace parent. Add one or more instrument names to the first command to refresh a subset. Use the comparison site command after preparing all seven private comparisons.
+
+```bash
+Pulso/tools/benchmark/run --full --jobs 3 --compare
+uv run Pulso/tools/pages/scores.py
+(cd Pulso && uv run tools/pages/build.py Pulso --art ../Art)
+(cd Pulso && uv run tools/pages/build.py Pulso --art ../Art --compare)
+```
+
+| Command option | Result |
+|---|---|
+| No option | Measure the main score, acoustic readings, radar and available additional inventories. |
+| `--lab` | Also run the [supplemental measurements](../tools/benchmark/lab.py) and archive the VST3 locally. |
+| `--lab-only` | Add diagnostics to a matching existing report without redoing the main score. |
+| `--full` | Score, run diagnostics and render public synthetic previews. Append `--compare` for private recorded comparisons. |
+| `--jobs N` | Run up to N diagnostic setups concurrently. Use one job on a quiet system for repeatable CPU comparisons. |
+| `--listen` | Render previews for the current measured binary. Use as the first option and add `--compare` for the private version. |
+
+The [lab](../tools/benchmark/lab.py) groups identical host settings and notes so each physical setup needs one velocity sweep and one set of control renders. It verifies replay against the original measurement, and compares the latest compatible distinct archived binary where available. The report selects this earlier build when it has compatible radar data. You can still choose the fixed baseline or any saved build in **Compare with**. Changes to that selector leave the paired intervals, CPU comparison and blind trial tied to the displayed previous test.
+
 The runner and clip renderer select the stereo bundle matching each instrument’s `VERSION`, for example `Cuero/bin/Cuero-2.0.0.vst3`. An explicit `--bin-dir` also accepts an unversioned historical bundle.
 
 Omit the instrument names to run all seven already-built VST3s. A build must be fresh for the recorded Git revision to describe its sound. Each run records the actual binary SHA-256, revision, time, profile ranges and source edit flag. Rebuild before retesting edits. The default score compares the most recent local checkout run to the first baseline. Inspect individual rows even if the mean improves. These commands also work offline once the references are cached.
@@ -109,10 +168,10 @@ Omit the instrument names to run all seven already-built VST3s. A build must be 
 ```bash
 python3 Pulso/tools/benchmark/summary.py --history
 python3 Pulso/tools/benchmark/summary.py Cuero --against Cuero/benchmark/baseline.json
-python3 Pulso/tools/benchmark/summary.py --tolerance 0.002 --fail-on-regression
+uv run Pulso/tools/benchmark/summary.py --per-velocity --tolerance 0.002 --fail-on-regression
 ```
 
-By default a stroke change greater than 0.005 flags a regression. Negative deltas indicate improvement. The tolerance is a review threshold, with no claim of perceptual significance. Use the tolerance appropriate to your project. A regression returns status 1 with the flag, including provisional cases. Invalid inputs return an error separately. For another build pass one product with `--bin-dir` pointing to the directory containing its bundle and `--revision` naming a local commit. These external reports stay in history without taking over as the current workspace build.
+By default a stroke change greater than 0.005 flags a regression. Negative deltas indicate improvement. Add `--per-velocity` to apply the tolerance to each main velocity as well as the stroke average. This catches an attack that improves on light taps and gets worse on hard hits. The tolerance is a review threshold, with no claim of perceptual significance. Use the tolerance appropriate to your project. A regression returns status 1 with the flag, including provisional cases. Invalid inputs return an error separately. For another build pass one product with `--bin-dir` pointing to the directory containing its bundle and `--revision` naming a local commit. These external reports stay in history without taking over as the current workspace build.
 
 To check an absolute target across the saved HTML reports, run
 `uv run Pulso/tools/benchmark/limit.py Cuero Dueto --limit 0.13`
@@ -141,13 +200,16 @@ Each product stores the following under `benchmark/`.
 | `private/` | Original private 24-bit WAV files. Ignored by Git. |
 | `baseline.json`, `README.md` | Fixed first measurements and player-readable comparison |
 | `runs/` | Local timestamped JSON and Markdown per build. Ignored by Git. Use a saved JSON for `--against`. |
+| `runs/lab/` | Local timestamped diagnostics associated with a protocol, binary and validation inventory. |
+| `private/builds/` | Local VST3 processors named by SHA-256. The runner checks the digest before replay. Keep only trusted local builds. |
+| `audio/` | Current synthetic previews and blind pairs with a manifest. Keep private comparisons under `private/comparison/`. |
 | `previous-*.json` | Selected earlier measurements for a documented change |
 
-Keep the manifests and numerical baselines with the instrument. Only share numerical measurements, never private WAVs, service responses or access tokens. For a deliberately new series, archive the entire previous benchmark directory outside the checkout, provide a reviewed case map in a new folder with the same ignore rules and run `--fetch --initialize`. Initialization only creates missing baselines. The protocol fingerprints the scoring code, native host, case map and reference hashes. Changed protocols or changed profile ranges stop comparison. Pin the old tool revision to reproduce a historical protocol.
+Keep the manifests and numerical baselines with the instrument. Share the numerical reports and synthetic previews. Keep WAV inputs, recorded comparison clips, service responses and access tokens private. For a deliberately new series, archive the entire previous benchmark directory outside the checkout, provide a reviewed case map in a new folder with the same ignore rules and run `--fetch --initialize`. Initialization only creates missing baselines. The protocol fingerprints the scoring code, native host, case map and reference hashes. Changed protocols or changed profile ranges stop comparison. Pin the old tool revision to reproduce a historical protocol.
 
 ## Validate the tools
 
-From the workspace parent, run `uv run --with numpy==2.5.5 python Pulso/tools/benchmark/check.py`. The checks cover gain invariance, onset alignment, channel cancellation, spectral changes, envelope stretch, velocity response, missing energy, drift in a single reference file, incompatible protocols and an individual regression hidden by a matching average.
+From the workspace parent, run `uv run --with numpy==2.5.5 python Pulso/tools/benchmark/check.py`. The checks cover gain invariance, onset alignment, channel cancellation, spectral changes, envelope stretch, velocity response, missing energy, drift in a single reference file, incompatible protocols and an individual regression hidden by a matching average. They also exercise signed maps, peak tracking, paired intervals, shared control effects, CPU units, audio matching and isolation of private media. The Pages browser checks exercise the controls, charts, audio and offline voting.
 
 ## How to read a result
 

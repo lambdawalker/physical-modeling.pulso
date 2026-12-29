@@ -11,12 +11,26 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import imageio_ffmpeg
 import numpy as np
-
-from bench import stereo_module, Host, PARTS, RATE, ROOT, TAKES, build_host, digest, dump, features, median, wav
-from report import generate
+from bench import (
+    PARTS,
+    RATE,
+    ROOT,
+    TAKES,
+    Host,
+    build_host,
+    digest,
+    dump,
+    features,
+    median,
+    stereo_module,
+    wav,
+)
+from report import generate, load_lab
 from summary import published
+
+# isort: split
+from pages.scores import track_key
 
 
 def sample_pair(folder, case, pool, velocity, hashes):
@@ -46,7 +60,7 @@ def comparison(takes, references):
     width = max(RATE * 4 // 5, max(map(len, parts)) + RATE // 8)
     audio = np.zeros((4, width, 2), dtype="<f4")
     for slot, hit in zip(audio, parts, strict=True):
-        slot[:len(hit)] = hit
+        slot[: len(hit)] = hit
     return audio.reshape(-1, 2)
 
 
@@ -56,7 +70,9 @@ def clip(takes, row, references=None):
     for key in ("db", "peak", "centroid", "tail", "onset"):
         value = median([hit[key] for hit in hits])
         if not np.isclose(value, row[key], rtol=1e-6, atol=1e-7):
-            raise ValueError(f"Render mismatch at velocity {row['velocity']}: {key} {value} vs {row[key]}")
+            raise ValueError(
+                f"Render mismatch at velocity {row['velocity']}: {key} {value} vs {row[key]}"
+            )
     if references is not None:
         return comparison(takes, references)
     sequence = []
@@ -71,13 +87,123 @@ def clip(takes, row, references=None):
     return np.concatenate(sequence).astype("<f4")
 
 
-def encode(path, audio):
+def encode(path, audio, quality=3):
+    import imageio_ffmpeg
+
     # A seekable output lets LAME record encoder delay and padding.
-    subprocess.run([
-        imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y",
-        "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
-        "-map_metadata", "-1", "-c:a", "libmp3lame", "-q:a", "3", path,
-    ], input=audio.tobytes(), check=True)
+    subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "f32le",
+            "-ar",
+            str(RATE),
+            "-ac",
+            "2",
+            "-i",
+            "pipe:0",
+            "-map_metadata",
+            "-1",
+            "-c:a",
+            "libmp3lame",
+            "-q:a",
+            str(quality),
+            path,
+        ],
+        input=audio.tobytes(),
+        check=True,
+    )
+
+
+def trial_audio(sounds):
+    """Equal integrated stereo energy, common duration and shared peak headroom."""
+    parts = []
+    for signal in sounds:
+        start = (100 + features(signal)["onset"] - 40) * RATE // 1000
+        window = signal[start : start + 74000]
+        hit = np.zeros((74000, 2))
+        hit[: len(window)] = window
+        hit[-480:] *= np.linspace(1, 0, 480)[:, None]
+        parts.append(hit / np.linalg.norm(hit))
+    gain = 0.8 / max(np.max(abs(part)) for part in parts)
+    return [(part * gain).astype("<f4") for part in parts]
+
+
+def decode(path):
+    import imageio_ffmpeg
+
+    raw = subprocess.check_output(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-v",
+            "error",
+            "-i",
+            path,
+            "-f",
+            "f32le",
+            "-ac",
+            "2",
+            "-ar",
+            str(RATE),
+            "pipe:1",
+        ]
+    )
+    return np.frombuffer(raw, "<f4").reshape(-1, 2)
+
+
+def matched_encode(path, audio):
+    """Check the actual MP3, including codec loss on bright, short impulses."""
+    target = float(np.linalg.norm(audio))
+    gain = 1.0
+    closest, best = float("inf"), None
+    # Short broadband hits may oscillate between two quantization levels.
+    # Retry with a fresh gain and another rate curve if both initial passes
+    # miss the limit. Always encode from uncompressed samples.
+    for attempt, quality in enumerate((3, 3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2)):
+        if attempt in (6, 9):
+            if closest <= 0.05:
+                break
+            gain = 1.0
+        encode(path, (audio * gain).astype("<f4"), quality=quality)
+        actual = decode(path)
+        if actual.shape != audio.shape or not np.isfinite(actual).all():
+            raise ValueError("Invalid blind trial length or sample")
+        level = float(np.linalg.norm(actual))
+        if not level or not target:
+            raise ValueError("Empty blind trial")
+        error = abs(20 * np.log10(level / target))
+        if error < closest and np.max(np.abs(actual)) < 1:
+            if error <= 0.012:
+                return
+            closest, best = error, path.read_bytes()
+        gain *= target / level
+    if closest > 0.05:
+        raise ValueError(f"Could not match the decoded blind trial ({closest:.3f} dB)")
+    path.write_bytes(best)
+
+
+def trial_files(stage, index, velocity, sounds):
+    files = []
+    for role, audio in zip(("a", "b", "ref"), trial_audio(sounds)):
+        path = stage / "trial.mp3"
+        matched_encode(path, audio)
+        name = (
+            f"trial-{index:02d}-{velocity}-{role}-{digest(path.read_bytes())[:12]}.mp3"
+        )
+        path.replace(stage / name)
+        files.append(name)
+    return files
+
+
+def managed_files(index):
+    paths = {name for tracks in index.get("clips", []) for name in tracks.values()}
+    for row in index.get("blind", {}).get("tracks", []):
+        for files in row.values():
+            paths.update(files)
+    return paths
 
 
 def render(name, host, paired=False):
@@ -87,6 +213,15 @@ def render(name, host, paired=False):
     binary = stereo_module(repo)
     if not run or digest(binary.read_bytes()) != run["binary"]:
         raise ValueError(f"{name}: use the exact VST3 from the latest workspace report")
+    lab = load_lab(folder, run)
+    prior = lab.get("previous") if lab else None
+    if prior:
+        old_binary = folder / "private/builds" / (prior["binary"] + ".so")
+        if (
+            not old_binary.is_file()
+            or digest(old_binary.read_bytes()) != prior["binary"]
+        ):
+            raise ValueError(f"{name}: missing or changed previous diagnostic VST3")
     output = folder / "private/comparison" if paired else folder
     output.mkdir(mode=0o700, exist_ok=True, parents=True)
     dest = output / "audio"
@@ -97,58 +232,90 @@ def render(name, host, paired=False):
             locks[pool] = json.loads((folder / f"{lock}.json").read_text())
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         stage = Path(tmp)
-        files = []
+        files, trials = [], []
         for index, case in enumerate(run["cases"], 1):
-            tracks = {}
+            tracks, blind = {}, {}
             for pool in ["values", *run["validation"]]:
                 # Match the benchmark's fresh instance per case and velocity set,
                 # including all earlier takes that advance the player's state.
                 player = Host(host, binary)
+                previous = None
                 try:
+                    if prior:
+                        previous = Host(host, old_binary)
                     for key, value in case["parameters"].items():
                         player.set(key, value)
+                        if previous:
+                            previous.set(key, value)
                     for row in case[pool]:
                         v = row["velocity"]
                         takes = [player.play(case["note"], v) for _ in TAKES]
                         path = stage / "clip.mp3"
-                        refs = sample_pair(folder, case, pool, v, locks[pool]) if paired else None
+                        refs = (
+                            list(sample_pair(folder, case, pool, v, locks[pool]))
+                            if paired
+                            else None
+                        )
                         encode(path, clip(takes, row, refs))
-                        filename = f"{index:02d}-{v}-{digest(path.read_bytes())[:12]}.mp3"
-                        if v in tracks and tracks[v] != filename:
-                            raise ValueError(f"Different renders for the same stroke at {v}")
+                        key = track_key(pool, v, paired)
+                        filename = (
+                            f"{index:02d}-{key}-{digest(path.read_bytes())[:12]}.mp3"
+                        )
+                        if key in tracks and tracks[key] != filename:
+                            raise ValueError(
+                                f"Different renders for the same stroke at {v}"
+                            )
                         path.replace(stage / filename)
-                        tracks[v] = filename
+                        tracks[key] = filename
+                        if previous:
+                            earlier = [previous.play(case["note"], v) for _ in TAKES]
+                            signals = [earlier[0], takes[0]]
+                            if paired:
+                                signals.append(refs[0])
+                            blind[key] = trial_files(stage, index, key, signals)
                 finally:
                     player.close()
+                    if previous:
+                        previous.close()
             files.append(tracks)
+            trials.append(blind)
         if digest(binary.read_bytes()) != run["binary"]:
             raise ValueError("VST3 changed while rendering")
-        manifest = {"binary": run["binary"], "protocol": run["protocol"], "clips": files}
+        manifest = {key: run[key] for key in ("binary", "protocol", "validation")}
+        manifest["clips"] = files
+        if prior:
+            manifest["blind"] = {"previous": prior["binary"], "tracks": trials}
         if paired:
             manifest["paired"] = True
         (stage / "index.json").write_text(dump(manifest))
         dest.mkdir(exist_ok=True)
         previous = dest / "index.json"
-        old = json.loads(previous.read_text())["clips"] if previous.exists() else []
+        old = json.loads(previous.read_text()) if previous.exists() else {}
         for path in stage.glob("*.mp3"):
             path.replace(dest / path.name)
         (stage / "index.json").replace(dest / "index.json")
         generate(folder, output)
         # Keep only this run's managed clips, never user files or references.
-        active = {filename for tracks in files for filename in tracks.values()}
-        retired = {filename for tracks in old for filename in tracks.values()} - active
+        active = managed_files(manifest)
+        retired = managed_files(old) - active
         for path in dest.glob("*.mp3"):
-            if path.name in retired and digest(path.read_bytes())[:12] == path.stem.split("-")[-1]:
+            if (
+                path.name in retired
+                and digest(path.read_bytes())[:12] == path.stem.split("-")[-1]
+            ):
                 path.unlink()
         size = sum((dest / f).stat().st_size for f in active)
-        print(f"{name}: {len(active)} clips, {size / 1024:.0f} KiB", flush=True)
+        print(f"{name} · {len(active)} clips, {size / 1024:.0f} KiB", flush=True)
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("instruments", nargs="*", help="Default to all seven instruments")
-    cli.add_argument("--compare", action="store_true",
-                     help="Build private VST/sample pairs in benchmark/private/comparison")
+    cli.add_argument(
+        "--compare",
+        action="store_true",
+        help="Build private VST/sample pairs in benchmark/private/comparison",
+    )
     args = cli.parse_args()
     names = args.instruments or PARTS
     if not set(names) <= set(PARTS):

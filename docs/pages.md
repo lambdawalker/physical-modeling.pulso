@@ -43,7 +43,9 @@ Open the loopback address on port 8080. Check keyboard navigation and phone widt
 
 Pulso builds the overview and seven interactive reports from a reviewed numerical snapshot in `tools/pages/scores.json`. The collection workflow uses the same pinned Art images as the gallery. After measuring instruments, run `python3 tools/pages/scores.py` from this checkout to capture the seven sibling HTML reports. Review the instrument revisions and case counts before committing the snapshot. Rebuild the collection and run its browser checks. Every detail page shows the build that was measured.
 
-Each instrument also serves its local `benchmark/index.html` under its own Pages site. Its workflow watches the public HTML and baseline files. The builder copies only the report, baseline and case map. Private recordings and local history stay outside the Pages artifact.
+Each instrument also serves its local `benchmark/index.html` on its own Pages site. The workflow watches the HTML, public audio, baseline and case map. The builder checks the clip filenames and hashes against the report. It copies only the public report, baseline, case map and listed synthesized previews, including both builds for blind listening. The collection uses those same previews from each instrument site. Private recordings, paired listening clips, run archives and plug-in binaries stay outside the public Pages artifacts.
+
+When changing the player or media format, push the shared builder commit first. Pin that commit in the seven instrument Pages workflows. Deploy the instrument reports and their audio before updating the collection snapshot. After deployment, open the overview, compare the previous test with the original baseline, follow a stroke into its blind test and check both audio sources.
 
 ## Publish and update
 

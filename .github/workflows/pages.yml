@@ -11,6 +11,9 @@ on:
       - 'tools/benchmark/template.html'
       - 'tools/benchmark/radar.html'
       - 'tools/benchmark/player.html'
+      - 'tools/benchmark/lab.html'
+      - 'tools/benchmark/lab.js'
+      - 'tools/benchmark/blind.js'
       - 'tools/workspace.py'
   pull_request:
     paths: *pages

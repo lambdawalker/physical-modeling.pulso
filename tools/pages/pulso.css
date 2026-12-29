@@ -147,7 +147,10 @@ table {border-collapse: collapse; width: 100%; font-variant-numeric: tabular-num
 .result p {font-size:.83rem;margin:0}
 .scores>div {display:grid;align-items:center;gap:.85rem;grid-template-columns:8.6rem 1fr 4rem;font-size:.88rem}
 .scores strong {font:500 1rem ui-monospace,monospace;text-align:right;color:var(--text)}
-.scores>div+div {margin-top:.55rem}
+.scores>div+div {margin-top:.85rem}
+.scores .score-change {grid-column:1/-1;letter-spacing:0;text-transform:none;margin-top:-.5rem;text-align:right;font:normal .77rem/1.4 ui-monospace,monospace;color:var(--quiet)}
+.results .report-links {display:flex;flex-wrap:wrap;gap:.7rem 1.5rem}
+.result:has(.score-change) {padding-block:.65rem}
 .verified {color:var(--mint)}
 .provisional {color:var(--gold)}
 .scores meter {appearance:none;width:100%;height:7px;background:#39434b;border:none;border-radius:5px;overflow:hidden;color:inherit}

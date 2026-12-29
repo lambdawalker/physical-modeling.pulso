@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "Pulso/tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pages.scores import measurements
 from workspace import SHARED_BUILD
 
@@ -49,7 +49,18 @@ def published(folder):
     return saved
 
 
-def summarize(folder, tolerance, history, against=None):
+def velocity_changes(base, run, verified):
+    """Use after compare() has checked the profile and note mapping."""
+    for before, after in zip(base["cases"], run["cases"], strict=True):
+        if after["verified"] != verified:
+            continue
+        for a, b in zip(before["values"], after["values"], strict=True):
+            if a["velocity"] != b["velocity"]:
+                raise ValueError("Different velocities in the main comparison")
+            yield b["distance"] - a["distance"], after, b["velocity"]
+
+
+def summarize(folder, tolerance, history, against=None, per_velocity=False):
     base = json.loads((folder / "baseline.json").read_text())
     paths = sorted((folder / "runs").glob("*.json"))
     if against:
@@ -105,6 +116,19 @@ def summarize(folder, tolerance, history, against=None):
                 )
             if regressions:
                 failures.append(k)
+            if per_velocity:
+                steps = list(velocity_changes(base, run, k == "verified"))
+                rises = [hit for hit in steps if hit[0] > tolerance]
+                closer = sum(diff < 0 for diff, _, _ in steps)
+                print(
+                    f"  {closer}/{len(steps)} steps closer, {len(rises)} above +{tolerance:g}"
+                )
+                for diff, c, velocity in sorted(rises, key=lambda row: -row[0]):
+                    print(
+                        f"  +{diff:.5f} {c['preset']} / {c['source']} · {c['reference']} · velocity {velocity}"
+                    )
+                if rises:
+                    failures.append(f"{k} velocities")
     return failures
 
 
@@ -122,6 +146,11 @@ def main():
         "--fail-on-regression", action="store_true", help="Return 1 for a worse stroke"
     )
     cli.add_argument(
+        "--per-velocity",
+        action="store_true",
+        help="Also check every main velocity for regressions",
+    )
+    cli.add_argument(
         "--against", type=Path, help="Compare one product to a saved JSON run"
     )
     args = cli.parse_args()
@@ -135,7 +164,11 @@ def main():
             cli.error(f"Unknown instrument {name}")
         try:
             failures = summarize(
-                ROOT / name / "benchmark", args.tolerance, args.history, args.against
+                ROOT / name / "benchmark",
+                args.tolerance,
+                args.history,
+                args.against,
+                args.per_velocity,
             )
             failed |= bool(failures)
         except (OSError, KeyError, ValueError) as exc:

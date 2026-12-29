@@ -7,9 +7,27 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from scores import measurements, playback_description, radar_widget, stage_clips
+from scores import (
+    lab_widget,
+    measurements,
+    playback_description,
+    radar_widget,
+    stage_clips,
+)
 
 HERE = Path(__file__).resolve().parent
+
+
+def comparison_rows(target, cases, verified):
+    prior = target and target["diagnostics"].get("values")
+    if not prior:
+        return []
+    return [
+        dict(old["radar"], velocity=row["velocity"])
+        for case, earlier in zip(cases, prior, strict=True)
+        if case["verified"] == verified
+        for row, old in zip(case["values"], earlier, strict=True)
+    ]
 
 
 def render(out, catalog, header, footer, guide, *, compare=False):
@@ -18,7 +36,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
         raise ValueError("Refresh the complete collection with tools/pages/scores.py")
     template = (HERE.parent / "benchmark/template.html").read_text()
     radar = radar_widget()
-    template = template.replace("@@RADAR@@", radar)
+    template = template.replace("@@RADAR@@", radar).replace("@@LAB@@", lab_widget())
     profiles = []
     folder = out / "benchmark"
     folder.mkdir(exist_ok=True)
@@ -32,6 +50,8 @@ def render(out, catalog, header, footer, guide, *, compare=False):
             payload = measurements((source / "index.html").read_text())
             if not payload.get("paired") or not payload.get("clips"):
                 raise ValueError(f"Render the local comparison for {name} first")
+        elif payload.get("paired"):
+            raise ValueError(f"Private comparison in public scores for {name}")
         run = payload["current"]
         if run["plugin"] != name:
             raise ValueError(f"Expected {name}")
@@ -41,7 +61,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
         # content-addressed assets from each instrument without a second Git copy.
         media = source / "audio"
         if payload.get("clips") and (compare or media.is_dir()):
-            stage_clips(payload, media, folder / slug / "audio")
+            stage_clips(payload, media, folder / slug / "audio", private=compare)
         elif payload.get("clips"):
             owner, project = guide(name).split("/")[-2:]
             payload["clipRoot"] = f"https://{owner}.github.io/{project}/benchmark/audio/"
@@ -72,29 +92,33 @@ def render(out, catalog, header, footer, guide, *, compare=False):
         recordings += sum(len(c["values"]) * 3 for c in cases)
         verified += sum(c["verified"] for c in cases)
         scores = []
+        baseline = next(t for t in payload["targets"] if t["isBaseline"])
+        lab = payload.get("lab", {})
+        previous_id = lab.get("previous", {}).get("binary")
+        previous = next((t for t in payload["targets"] if t["binary"] == previous_id), None)
         for key in ("verified", "provisional"):
             if key not in run:
                 continue
             subset = [c for c in cases if c["verified"] == (key == "verified")]
             n = len(subset)
-            baseline = next(t for t in payload["targets"] if t["isBaseline"])
-            prior = baseline["diagnostics"].get("values")
-            comparison = [
-                dict(old["radar"], velocity=row["velocity"])
-                for c, previous in zip(cases, prior, strict=True)
-                if c["verified"] == (key == "verified")
-                for row, old in zip(c["values"], previous, strict=True)
-            ] if prior else []
             profiles.append(
                 {
                     "product": name,
                     "clipRoot": payload.get("clipRoot", slug + "/audio/"),
                     "strokes": [
-                        {"title": f"{c['gesture']} · {c['reference']}", "tracks": tracks, "paired": payload.get("paired", False)}
-                        for c, tracks in zip(cases, payload.get("clips", []))
+                        {
+                            "index": i,
+                            "title": f"{c['gesture']} · {c['reference']}",
+                            "tracks": tracks,
+                            "paired": payload.get("paired", False),
+                        }
+                        for i, (c, tracks) in enumerate(zip(cases, payload.get("clips", [])))
                         if c["verified"] == (key == "verified")
                     ],
-                    "baseline": comparison,
+                    "baseline": comparison_rows(baseline, cases, key == "verified"),
+                    "previous": comparison_rows(previous, cases, key == "verified"),
+                    "previousRevision": previous["revision"][:8] if previous else "",
+                    "trial": bool(payload.get("blind")),
                     "revision": baseline["revision"][:8],
                     "title": name + " · " + instrument["family"] + " · " + key,
                     "velocities": [row["velocity"] for row in subset[0]["values"]],
@@ -106,10 +130,22 @@ def render(out, catalog, header, footer, guide, *, compare=False):
                 }
             )
             value = run[key]["distance"]
+            change = ""
+            if previous:
+                prior_scores = [
+                    value for c, value in zip(cases, previous["scores"], strict=True)
+                    if c["verified"] == (key == "verified")
+                ]
+                before = sum(prior_scores) / n
+                closer = sum(c["distance"] < old for c, old in zip(subset, prior_scores, strict=True))
+                change = (
+                    f'<small class="score-change">Previous {before:.5f} · '
+                    f'{value - before:+.5f} · {closer}/{n} closer</small>'
+                )
             scores.append(
                 f'<div class="{key}"><span>{key.capitalize()} · {n}</span>'
                 f'<meter min="0" max="1" value="{value}" aria-label="{name} {key}"></meter>'
-                f"<strong>{value:.5f}</strong></div>"
+                f"<strong>{value:.5f}</strong>{change}</div>"
             )
         cards.append(
             f'<a class="result" href="{slug}/index.html"><img src="../{image}" alt="" width="604" height="376">'

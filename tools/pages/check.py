@@ -8,6 +8,7 @@ import shutil
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+
 from playwright.sync_api import sync_playwright
 
 name = sys.argv[1]
@@ -42,6 +43,86 @@ def check_audio(page):
     assert "-113-" in player.get_attribute("src")
     assert player.evaluate("a => a.paused")
     assert page.locator("#clipAlert").inner_text() == ""
+
+
+def check_lab(page):
+    """Exercise the embedded measurements, including keyboard access to the map."""
+    if not page.locator("#lab").is_visible():
+        return  # Support historical reports without supplemental data.
+    tabs = page.locator("#labTabs button")
+    assert tabs.count() == 8
+    assert page.locator("#showGuidance").is_visible()
+    assert page.locator("#labVelocity").input_value() == page.locator("#radarVelocity").input_value()
+    page.select_option("#labCase", index=0)
+    page.select_option("#labVelocity", "85")
+    assert page.locator("#radarCase").input_value() == "0"
+    assert page.locator("#radarVelocity").input_value() == "85"
+    priorities = page.locator(".lab-priority:not(#changeSummary)")
+    priorities.locator("summary").click()
+    assert priorities.locator("button[data-priority]").count() == page.locator("#list tr").count()
+    change = page.locator("#changeSummary")
+    if change.count():
+        change.locator("summary").click()
+        assert change.locator("tbody tr").count() == page.locator("#list tr").count()
+        steps = change.locator("button[data-priority]")
+        if steps.count():
+            assert steps.count() == 3 * page.locator("#list tr").count()
+            index = steps.first.get_attribute("data-priority")
+            velocity = steps.first.get_attribute("data-v")
+            steps.first.locator("span").click()
+            assert page.locator("#labCase").input_value() == index
+            assert page.locator("#labVelocity").input_value() == velocity
+            page.select_option("#labCase", index=0)
+            page.select_option("#labVelocity", "85")
+    for i, label in enumerate(tabs.all_text_contents()):
+        # No pointer movement on the heatmap before reading its initial cell.
+        tabs.nth(i).focus()
+        tabs.nth(i).press("Enter")
+        assert tabs.nth(i).get_attribute("aria-pressed") == "true"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), label
+        assert "NaN" not in page.locator("#labView").inner_text()
+        if label == "Difference map":
+            expected = page.evaluate("""() => {
+              const d = JSON.parse(document.getElementById('measurements').textContent).lab;
+              const id = d.cases[0].values.hits.find(h => h.velocity === 85).map.peak;
+              const row = id % d.hz.length, col = Math.floor(id / d.hz.length);
+              return [d.time[col]+'–'+d.time[col+1]+' ms · '+d.hz[row]+' Hz', col];
+            }""")
+            output = page.locator("#labView output")
+            assert output.inner_text().startswith(expected[0])
+            canvas = page.locator("#labView canvas")
+            canvas.press("ArrowLeft" if expected[1] else "ArrowRight")
+            assert not output.inner_text().startswith(expected[0])
+        elif label == "Sensitivity":
+            page.select_option("#rankControl", label="Attack")
+            assert page.locator("#trialTable thead th").nth(2).inner_text().lower() == "attack"
+            assert page.locator("#trialTable tbody tr").count() >= 5
+        elif label == "Velocity":
+            assert page.locator("#labView tbody").last.locator("tr").count() == 16
+        elif label == "30 hits":
+            assert page.locator("#labView tbody tr").count() == 5
+        elif label == "Performance & CPU":
+            assert page.locator("#labView tbody tr").count() == 2
+        elif label == "Blind test" and page.locator("#showBlind").is_visible():
+            assert page.locator("[data-listen]").count() == (3 if compare else 2)
+            assert page.locator("[data-vote]").first.is_disabled()
+            assert page.locator("#voteDownload").is_disabled()
+            if not page.locator("#vstPlayer audio").get_attribute("src").startswith("https:"):
+                listeners = page.locator("[data-listen]")
+                for j in range(listeners.count()):
+                    assert page.locator("[data-vote]").first.is_disabled()
+                    listeners.nth(j).click()
+                    page.wait_for_function(
+                        "n => document.querySelectorAll('[data-listen].heard').length === n",
+                        arg=j + 1, timeout=8000,
+                    )
+                page.locator("[data-vote]").first.click()
+                assert page.locator("[data-vote]").first.is_disabled()
+                assert "current" in page.locator("#trialStatus").inner_text()
+                assert "earlier" in page.locator("#trialStatus").inner_text()
+                assert page.locator("#voteDownload").is_enabled()
+    tabs.first.click()
+    page.select_option("#labVelocity", "113")
 
 
 def check_comparison(page):
@@ -85,21 +166,27 @@ def check_gap_colors(page):
 
 def check_downloads(page):
     # Exercise the real redirect script without fetching a binary or depending on live API quotas.
+    def serve_releases(data):
+        return lambda route: route.fulfill(json=data)
+
     for product, tag, version in (("Pulso", "suite-2026.12.10", "2026.12.10"), ("Cuero", "v1.2.10", "1.2.10")):
-        def release(number, **flags):
+        def release(number, product=product, tag=tag, version=version, **flags):
             prefix = product + "-" + version.replace(".10", "." + str(number)) + "-"
             files = [prefix + suffix for suffix in (
                 "Windows-x64-Setup.exe", "macOS-universal.dmg",
                 "Linux-amd64.pyz" if product == "Pulso" else "Linux-amd64.deb")]
             files.extend(["SHA256SUMS", "pulso-suite.json"])
-            return dict(tag_name=tag.replace(".10", "." + str(number)), draft=False, prerelease=False,
-                        assets=[dict(name=f, state="uploaded", size=100) for f in files]) | flags
+            return {
+                "tag_name": tag.replace(".10", "." + str(number)),
+                "draft": False, "prerelease": False,
+                "assets": [{"name": f, "state": "uploaded", "size": 100} for f in files],
+            } | flags
 
         response = [release(12, draft=True), release(9), release(11, prerelease=True),
                     release(13, assets=[]), release(10), release(99, tag_name="v9.9.9-rc1")]
         if product == "Pulso":
             response.append(release(99, tag_name="v9.9.9"))
-        page.route("https://api.github.com/**", lambda route: route.fulfill(json=response))
+        page.route("https://api.github.com/**", serve_releases(response))
         page.route("https://github.com/**", lambda route: route.fulfill(body="installer"))
         page.goto((site / "download" / product / "windows" / "index.html").as_uri())
         page.wait_for_url(f"**/releases/download/{tag}/{product}-{version}-Windows-x64-Setup.exe")
@@ -149,6 +236,14 @@ with sync_playwright() as playwright:
         check_audio(page)
         page.select_option("#radarVelocity", "all")
         check_gap_colors(page)
+        if page.locator("#compareBuild").is_visible():
+            selected_build = page.locator("#radar .rad-key")
+            assert "Previous" in selected_build.inner_text()
+            page.select_option("#compareBuild", "baseline")
+            assert "Baseline" in selected_build.inner_text()
+            check_comparison(page)
+            page.select_option("#compareBuild", "previous")
+            assert page.locator(".score-change").count() > 0
         for index in range(page.locator("#radarCase option").count()):
             page.select_option("#radarCase", index=index)
             name_on_chart = page.locator("#radarCase option:checked").inner_text().split()[0]
@@ -170,6 +265,7 @@ with sync_playwright() as playwright:
             assert page.locator("#radar .rad-axes b").count() == 9
             check_comparison(page)
             check_audio(page)
+            check_lab(page)
             page.locator("#list button:not(.play-hit)").last.click()
             check_comparison(page)
             page.select_option("#radarCase", index=1)
@@ -186,12 +282,39 @@ with sync_playwright() as playwright:
                     page.locator('#testVelocity button').last.click()
                     assert 'velocity 99' in page.locator('#context').inner_text()
                     assert page.locator('#radarVelocity').input_value() == "99"
+                    if page.locator("#changeSummary").count():
+                        assert "Extra velocities" in page.locator("#changeSummary summary").inner_text()
                     check_comparison(page)
                     assert page.locator('#gaps tbody tr').count() == 6
                 assert page.locator('#reading tbody tr').count() == 7
             page.go_back()
 
 
+        # The overview should open the chosen stroke, even in a mixed cohort.
+        options = page.locator("#radarCase option").all_text_contents()
+        provisional = next(i for i, label in enumerate(options) if "Madera" in label and "provisional" in label)
+        page.select_option("#radarCase", index=provisional)
+        page.select_option("#clipStroke", index=1)
+        page.select_option("#radarVelocity", "43")
+        expected = page.evaluate("JSON.parse(document.querySelector('#profiles').textContent)[document.querySelector('#radarCase').selectedIndex].strokes[1].index")
+        if page.locator("#openTrial").is_visible():
+            trial = browser.new_page()
+            trial.goto(page.locator("#openTrial").evaluate("e => e.href"))
+            assert trial.locator('#labTabs [aria-pressed="true"]').inner_text() == "Blind test"
+            assert trial.locator("#labCase").input_value() == str(expected)
+            assert trial.locator("#labVelocity").input_value() == "43"
+            trial.close()
+        if page.locator("#compareBuild").is_visible():
+            page.select_option("#compareBuild", "baseline")
+        page.locator("#openProfile").click()
+        if "compare=baseline" in page.url:
+            assert "Baseline" in page.locator("#target option:checked").inner_text()
+        assert page.locator("#radarCase").input_value() == str(expected)
+        assert page.locator("#radarVelocity").input_value() == "43"
+        if page.locator("#lab").is_visible():
+            assert page.locator("#labCase").input_value() == str(expected)
+            assert page.locator("#labVelocity").input_value() == "43"
+        assert "provisional" in page.locator("#subset").inner_text().lower()
         check_downloads(page)
     else:
         assert page.locator("audio").evaluate("async a => {await a.play(); a.pause(); return a.duration > 0}")
@@ -203,6 +326,7 @@ with sync_playwright() as playwright:
             assert page.locator("#score").inner_text()
             if page.locator("#vstPlayer").is_visible():
                 check_audio(page)
+                check_lab(page)
                 page.locator(".play-hit").last.click()
                 audio = page.locator("#vstPlayer audio")
                 assert audio.get_attribute("src") == page.locator(".play-hit").last.get_attribute("data-clip")

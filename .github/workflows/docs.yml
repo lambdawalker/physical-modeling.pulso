@@ -27,3 +27,5 @@ jobs:
         run: uv run tools/workspace.py status Pulso
       - name: Test workspace setup with local Git fixtures
         run: uv run -m unittest discover -s tests
+      - name: Test benchmark measurements and media boundaries
+        run: uv run --python 3.13 --with numpy==2.5.5 python tools/benchmark/check.py

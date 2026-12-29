@@ -30,6 +30,12 @@ Use the [gesture model](../docs/modeling.md) to distinguish a point captured at 
 4. Record the comparison windows, sample rate and units. Use [Cuero's measurement tool](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/Source/tools/measure.py) and [model notes](https://github.com/lambdawalker/physical-modeling.pulso.congas/blob/main/docs/Model.md) as examples. Estimate decay only over a usable range above the noise floor. Treat extrapolated decay as an estimate. For inharmonic bodies, track individual partials as well as the strongest peak.
 5. Validate against the reserved examples. Document mismatches and limitations per profile, as in [Foundry's reference notes](https://github.com/lambdawalker/physical-modeling.pulso.cowbell/blob/main/docs/reference-bells.md). Use synthesized examples for distribution.
 
+## Use the shared performance tests
+
+From the workspace parent, run `Pulso/tools/benchmark/run --full --compare "$product"` on the unmodified VST3 and again after a fresh build. Open `benchmark/private/comparison/index.html` inside the product. Follow the [next improvements guide](../docs/benchmark.md#use-the-next-improvements-panel). The previous build, reference inventory and diagnostic method must match the intended comparison.
+
+Start with the largest repeated discrepancy above the reference spread. Test a suggested physical change on every stroke sharing that patch. Check the other velocities, the 30-strike distribution, choking and CPU load. Repeat a suspicious velocity transition with identical player states before changing the response curve. Record the number of uncertain and provisional matches. A bootstrap interval from three takes does not capture different musicians or rooms.
+
 ## Preserve physical behavior
 
 - Derive modal excitation from contact position, area, force and the motion of each mode. Reuse [Common's resonators](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/resonators.hpp). For circular membranes, the [mode table](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/include/pm/dsp/radial_modes.hpp) and [generator](https://github.com/lambdawalker/physical-modeling.pulso.common/blob/main/tools/membrane.py) belong together.
