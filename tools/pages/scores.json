@@ -2871,7 +2871,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:22:40.299575+00:00",
+   "measured": "2026-12-29T02:21:59.962692+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Foundry",
@@ -2888,7 +2888,7 @@
     "envelope": 0.2659146350641725,
     "spectrum": 0.28783212636313926
    },
-   "revision": "b7f80ab56d45982d842627d5fe41d22b875c08e2",
+   "revision": "00c69e2eb353e4571d26cd139ee1f261d97dc9aa",
    "validation": {}
   },
   "baseline": "c2b6241d0e55f748cdbff34f3622be9326cf0e0cf10a8b52417d06e27a899aa5",
@@ -9089,7 +9089,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:22:39.965259+00:00",
+   "measured": "2026-12-29T02:21:12.887261+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Cuero",
@@ -9100,7 +9100,7 @@
     ]
    },
    "protocol": "ac341d7883ed780f3a0292be2d996d7c9f35d5278b71951910e8b003c2f526f2",
-   "revision": "d6d584243a422651aa2e1e6b0d4c5c564b834209",
+   "revision": "a418404122655f42210717e7be023e8218b90786",
    "validation": {
     "check": "9bcdbf59675b5006eabb1150be1ea00deb3ec118aa96ba7eea4188ba4b06f2ea"
    },
@@ -15839,7 +15839,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:22:39.936907+00:00",
+   "measured": "2026-12-29T02:21:52.556492+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Dueto",
@@ -15854,7 +15854,7 @@
     ]
    },
    "protocol": "09cc55dc3c0862fc669ef71a9d00178ef52f11f1fc17b6c551ac426abf8780e7",
-   "revision": "053eda3456d66f1f8c36b1bbda7476332714b798",
+   "revision": "fff264ab15a205669f07f28741bc2ab7d3b07cce",
    "validation": {
     "check": "08afabf124817d9e98484777265076d24128f197b15a33592f9e3492c7eccc0c"
    },
@@ -17813,7 +17813,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:23:00.958377+00:00",
+   "measured": "2026-12-29T02:21:03.647631+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Chispa",
@@ -17824,7 +17824,7 @@
     ]
    },
    "protocol": "b7025bb463532d8b8de75c5e9e1b53cca8ca896e844789e1a2be5a0239ef6c3e",
-   "revision": "44a827f57e86149911c1e6a49740acab7021c79c",
+   "revision": "37866c44ae4ac4fdb3233ac925eea18e5aaa6911",
    "validation": {},
    "verified": {
     "distance": 0.26008009541335636,
@@ -20399,7 +20399,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:23:01.113174+00:00",
+   "measured": "2026-12-29T02:22:28.824819+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Madera",
@@ -20416,7 +20416,7 @@
     "envelope": 0.2204631962560502,
     "spectrum": 0.9220708601998843
    },
-   "revision": "15750a598af9f1af41995f7b334d7b413ee87800",
+   "revision": "40d193595746678c91aea1a23c23a37ba33be52d",
    "validation": {},
    "verified": {
     "distance": 0.5468339241423896,
@@ -24455,7 +24455,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:23:01.142004+00:00",
+   "measured": "2026-12-29T02:22:48.899427+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Semilla",
@@ -24472,7 +24472,7 @@
     "envelope": 0.4331397522274446,
     "spectrum": 0.2713221003114507
    },
-   "revision": "822d6cde9da25dea048a7e638f0792be7dc2e933",
+   "revision": "49f5bc72a6a2bb52ce5406c849d1fc373aa2b208",
    "validation": {}
   },
   "baseline": "e6256e74b55910b02a7f4045aa7109058c648102c94f414bd3abddd110174b6b",
@@ -26747,7 +26747,7 @@
    "diagnostics": "ab1e191ea9d452e724cfc04fe1ede425d4e5b20559833341a7737b9684346721",
    "dirty": false,
    "external": false,
-   "measured": "2026-12-29T01:23:20.001160+00:00",
+   "measured": "2026-12-29T02:23:07.735120+00:00",
    "method": 3,
    "numpy": "2.5.5",
    "plugin": "Surco",
@@ -26764,7 +26764,7 @@
     "envelope": 0.6736676759955103,
     "spectrum": 0.31302944509612957
    },
-   "revision": "0f49cd356a6e0084c33af3dbbb264f0cb30e5ef4",
+   "revision": "dce1efa4257674a811bbc07483a1c59c869b28b8",
    "validation": {}
   },
   "baseline": "4a536f5a2ab0b19cfabefdb7f78538b756891480af4e32d02aadd790ce2765bf",
