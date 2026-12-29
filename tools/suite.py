@@ -104,9 +104,12 @@ def resolve(name, settings, items):
         return None
     release = max(candidates, key=lambda r: numbers(r["tag_name"][1:]))
     version = release["tag_name"][1:]
+    first = settings.get("versionedSince")
+    suffix = "-" + version if first and numbers(version) >= numbers(first) else ""
     assets = {os_name: metadata(release, f"{name}-{version}-{suffix}")
               for os_name, suffix in PLATFORMS.items()}
     return {"name": name, **settings, "repo": f"{OWNER}/{PROJECTS[name]}",
+            "bundleSuffix": suffix,
             "version": version, "assets": assets, "checksums": metadata(release, "SHA256SUMS")}
 
 
@@ -207,7 +210,9 @@ def build(manifest, platform):
                         "/reference:System.Web.Extensions.dll", f"/out:{output}", *resources,
                         SOURCE / "Windows.cs"], check=True)
     else:
-        subprocess.run(["bash", SOURCE / "macos.sh", root, output, manifest["version"]], check=True)
+        disks = [value for p in products for value in
+                 (root / p["assets"]["macos"]["file"], p.get("bundleSuffix", ""))]
+        subprocess.run(["bash", SOURCE / "macos.sh", root, output, manifest["version"], *disks], check=True)
     print(output)
 
 

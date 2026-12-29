@@ -93,7 +93,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: lambdawalker/physical-modeling.pulso.common
-          ref: 4400e27d774d8da3759fad7fcc70c5fa53effd43
+          ref: a2acb5e54553ee549a3b7b79a31b186fcaba077e
           path: build/common
           persist-credentials: false
       - name: Exercise selection, upgrade, repair, VST3 loading and audio
