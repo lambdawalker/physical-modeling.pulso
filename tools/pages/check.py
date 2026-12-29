@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 name = sys.argv[1]
-site = Path("_site").resolve()
+compare = "--compare" in sys.argv[2:]
+site = Path.cwd().parent / "Comparisons" if compare else Path("_site").resolve()
 url = (site / "index.html").as_uri()
 bookmarks = {"Cuero": "hands", "Dueto": "hands", "Foundry": "midi", "Madera": "play"}
 errors = []
@@ -27,6 +28,16 @@ def check_audio(page):
         # A collection-only checkout points to the separate instrument sites.
         # Each of those deployments tests its own local media before publishing.
         assert player.evaluate("async a => {await a.play(); a.pause(); return a.duration > 1}")
+    if compare:
+        assert page.locator("#clipOrder").is_visible()
+        steps = page.locator("#clipOrder span")
+        assert steps.all_text_contents() == ["VST3", "Sample", "VST3", "Sample"]
+        for index in range(4):
+            player.evaluate("(a, i) => a.currentTime = a.duration * (i + 0.25) / 4", index)
+            page.wait_for_function(
+                "i => document.querySelector('#clipOrder').children[i].ariaCurrent === 'step'",
+                arg=index, timeout=3000,
+            )
     page.locator("#clipVelocities button").last.click()
     assert "-113-" in player.get_attribute("src")
     assert player.evaluate("a => a.paused")

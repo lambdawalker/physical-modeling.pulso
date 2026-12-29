@@ -14,10 +14,18 @@
 #clipAlert:not(:empty){flex-basis:100%;color:#ffb7a8}
 @media(max-width:850px){#vstPlayer{padding:12px 14px}#vstPlayer audio{max-width:none}}
 @media print{#vstPlayer{display:none}}
+#clipOrder{display:flex;align-items:center;gap:5px;margin-top:5px;white-space:nowrap;
+ font:600 12px/1.6 system-ui,sans-serif;color:#aabdc1}
+#clipOrder span{padding:2px 5px;border-radius:4px}
+#clipOrder [aria-current]{background:#92efd8;color:#0b231b}
+#clipOrder [aria-current]:nth-child(even){background:#ffca86;color:#291902}
 </style>
 <div id="vstPlayer" role="group" aria-label="Listen to the measured VST3" hidden>
   <div class="clip-choice">
     <span class="clip-tag">VST3 playback · 3 takes</span>
+    <div id="clipOrder" hidden aria-label="Playback order">
+      <span>VST3</span>→<span>Sample</span>→<span>VST3</span>→<span>Sample</span>
+    </div>
     <span id="clipName"></span>
     <select id="clipStroke" aria-label="Stroke to hear" hidden></select>
   </div>
@@ -30,16 +38,36 @@ const vstPlayer=(()=>{
   const box=document.getElementById('vstPlayer'), audio=box.querySelector('audio');
   const label=box.querySelector('#clipName'), menu=box.querySelector('select');
   const levels=box.querySelector('#clipVelocities'), status=box.querySelector('#clipAlert');
+  const order=box.querySelector('#clipOrder'), tag=box.querySelector('.clip-tag');
+  const original=tag.textContent;
+  let frame, activeStep=-1;
+  function markStep(){
+    const ready=!order.hidden && audio.duration>0 && Number.isFinite(audio.duration);
+    const step=ready && !audio.ended ? Math.min(3,Math.floor(4*audio.currentTime/audio.duration)) : -1;
+    if(step===activeStep)return;
+    if(activeStep>=0)order.children[activeStep].removeAttribute('aria-current');
+    activeStep=step;
+    if(step>=0)order.children[step].setAttribute('aria-current','step');
+  }
+  function follow(){
+    markStep();
+    if(!audio.paused && !order.hidden)frame=requestAnimationFrame(follow);
+  }
+  for(const event of ['seeked','seeking','loadedmetadata','emptied','durationchange']){
+    audio.addEventListener(event,markStep);
+  }
   const unavailable=()=>{status.textContent='Clip unavailable. Check that the benchmark audio files are present.'};
   audio.onerror=unavailable;
   function updateButtons(){
+    cancelAnimationFrame(frame);
+    follow();
     for(const button of document.querySelectorAll('.play-hit')){
       const active=!audio.paused && button.dataset.clip===audio.getAttribute('src');
       button.setAttribute('aria-pressed',String(active));
       button.textContent=active?'Ⅱ':'▶';
     }
   }
-  audio.onplay=audio.onpause=audio.onended=updateButtons;
+  audio.onplay=audio.onpause=audio.onended=audio.onloadedmetadata=updateButtons;
   function play(){
     if(!audio.paused){audio.pause();audio.currentTime=0;return}
     status.textContent='';
@@ -56,6 +84,9 @@ const vstPlayer=(()=>{
       menu.selectedIndex=choices.indexOf(stroke);
     }
     label.textContent=stroke.title;
+    order.hidden=!stroke.paired;
+    tag.textContent=stroke.paired?'VST3 vs. sample · 2 rounds':original;
+    box.setAttribute('aria-label',stroke.paired?'Compare VST3 and reference sample':'Listen to the measured VST3');
     const src=root+stroke.tracks[velocity];
     if(audio.getAttribute('src')!==src){
       audio.pause();
@@ -63,7 +94,8 @@ const vstPlayer=(()=>{
       audio.preload=src.startsWith('https://')?'none':'metadata';
       audio.src=src;
     }
-    audio.setAttribute('aria-label',stroke.title+' · velocity '+velocity+' · three VST takes');
+    const sequence=stroke.paired?'VST3, sample, VST3, sample':'three VST takes';
+    audio.setAttribute('aria-label',stroke.title+' · velocity '+velocity+' · '+sequence);
     const radarVelocity=document.getElementById('radarVelocity');
     levels.replaceChildren(...velocities.map(v=>{
       const b=document.createElement('button');

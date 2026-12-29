@@ -14,7 +14,7 @@ A successful run refreshes the HTML. To regenerate the reports from saved number
 
 Use **VST3 playback** on the collection page or an instrument report. Choose a stroke and velocity, then press play to hear the three consecutive takes used for that measurement. The play icon on a table row selects and plays that stroke. When the radar shows an average, the player names the individual stroke and velocity you will hear. Choose **Extra velocities** in Cuero and Dueto to hear 57 and 99.
 
-Each stereo MP3 contains only the current VST3 output. Shortening quiet gaps between takes makes differences easier to hear. Levels are preserved across velocities. The scores use the full uncompressed renders. **Compare with** changes the chart while the player keeps the current sound.
+The public player uses the current VST3 output. Shortening quiet gaps between takes makes differences easier to hear. Levels are preserved across velocities. The scores use the full uncompressed renders. **Compare with** changes the chart while the player keeps the current sound.
 
 After measuring a new build, run the following from the workspace parent with its exact Linux VST3 still in place. Omit the product names to render all seven instruments.
 
@@ -23,7 +23,20 @@ Pulso/tools/benchmark/run --listen Cuero Dueto
 uv run Pulso/tools/pages/scores.py
 ```
 
-The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. The tool runs without reference recordings. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
+The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. The default mode only needs the plug-in. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
+
+### Listen to the VST3 and sample side by side
+
+From the workspace parent, run the following with the pinned private files and the measured plug-ins available.
+
+```sh
+Pulso/tools/benchmark/run --listen --compare
+(cd Pulso && uv run tools/pages/build.py Pulso --art ../Art --compare)
+```
+
+Open `Comparisons/benchmark/index.html`. Each MP3 plays **VST3 → Sample → VST3 → Sample**. The highlighted label follows playback and seeking. The renderer checks each WAV against its stored digest and uses takes 1 and 2 from both sources. It aligns the four attacks and preserves the recorded levels. Scoring still uses all three takes per source.
+
+The private reports live in each instrument’s ignored `benchmark/private/comparison/`. Keep the comparison folder and its MP3s local.
 
 ## Read the nine-axis radar
 

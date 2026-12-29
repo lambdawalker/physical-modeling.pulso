@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from summary import compare, published
-from pages.scores import radar_widget, stage_clips
+from pages.scores import radar_widget, stage_clips, playback_description
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -28,7 +28,8 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def generate(folder):
+def generate(folder, output_folder=None):
+    output_folder = output_folder or folder
     base = read(folder / "baseline.json")
     name = base["plugin"]
     family = INSTRUMENTS[name]
@@ -118,11 +119,13 @@ def generate(folder):
             for b in comparisons
         ],
     }
-    manifest = folder / "audio/index.json"
+    manifest = output_folder / "audio/index.json"
     if manifest.is_file():
         media = read(manifest)
         if all(media[k] == payload["current"][k] for k in ("binary", "protocol")):
             payload["clips"] = media["clips"]
+            if media.get("paired"):
+                payload["paired"] = True
             stage_clips(payload, manifest.parent)
     image = (ROOT / "Art/docs" / (family.lower() + ".png")).read_bytes()
     page = (
@@ -134,13 +137,17 @@ def generate(folder):
         "<", r"\u003c"
     )
     page = (
-        page.replace("@@NAME@@", name)
+        page.replace("@@PLAYBACK@@", playback_description(payload))
+        .replace("@@NAME@@", name)
         .replace("@@FAMILY@@", family)
         .replace("@@MODEL@@", base64.b64encode(image).decode())
         .replace("@@DATA@@", data)
     )
-    output = folder / "index.html"
-    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:
+    if output_folder != folder:
+        for file in ("baseline.json", "cases.json"):
+            (output_folder / file).write_bytes((folder / file).read_bytes())
+    output = output_folder / "index.html"
+    with tempfile.NamedTemporaryFile(dir=output_folder, delete=False) as temp:
         temp.write(page.encode())
     os.chmod(temp.name, 0o644)
     os.replace(temp.name, output)

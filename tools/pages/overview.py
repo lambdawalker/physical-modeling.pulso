@@ -2,16 +2,17 @@
 
 import base64
 import json
+import shutil
 from html import escape
 from pathlib import Path
 from string import Template
 
-from scores import radar_widget, stage_clips
+from scores import measurements, playback_description, radar_widget, stage_clips
 
 HERE = Path(__file__).resolve().parent
 
 
-def render(out, catalog, header, footer, guide):
+def render(out, catalog, header, footer, guide, *, compare=False):
     records = json.loads((HERE / "scores.json").read_text())
     if records.keys() != catalog.keys():
         raise ValueError("Refresh the complete collection with tools/pages/scores.py")
@@ -25,6 +26,12 @@ def render(out, catalog, header, footer, guide):
     count = verified = recordings = 0
     for name, instrument in catalog.items():
         payload = records[name]
+        source = HERE.parents[2] / name / "benchmark"
+        if compare:
+            source = source / "private/comparison"
+            payload = measurements((source / "index.html").read_text())
+            if not payload.get("paired") or not payload.get("clips"):
+                raise ValueError(f"Render the local comparison for {name} first")
         run = payload["current"]
         if run["plugin"] != name:
             raise ValueError(f"Expected {name}")
@@ -32,8 +39,8 @@ def render(out, catalog, header, footer, guide):
         slug = name.lower()
         # Offline workspaces can stage the sibling files. Pages serves the same
         # content-addressed assets from each instrument without a second Git copy.
-        media = HERE.parents[2] / name / "benchmark/audio"
-        if payload.get("clips") and media.is_dir():
+        media = source / "audio"
+        if payload.get("clips") and (compare or media.is_dir()):
             stage_clips(payload, media, folder / slug / "audio")
         elif payload.get("clips"):
             owner, project = guide(name).split("/")[-2:]
@@ -42,7 +49,8 @@ def render(out, catalog, header, footer, guide):
             "<", r"\u003c"
         )
         detail = (
-            template.replace("@@NAME@@", name)
+            template.replace("@@PLAYBACK@@", playback_description(payload))
+            .replace("@@NAME@@", name)
             .replace("@@FAMILY@@", instrument["family"])
             .replace("@@MODEL@@", base64.b64encode((out / image).read_bytes()).decode())
             .replace("@@DATA@@", content)
@@ -50,16 +58,14 @@ def render(out, catalog, header, footer, guide):
                 "<b>PULSO</b>",
                 '<a href="../index.html" style="color:var(--mint)">← All seven</a>',
             )
-            .replace(
-                'href="baseline.json"',
-                'href="' + guide(name) + '/blob/main/benchmark/baseline.json"',
-            )
-            .replace(
-                'href="cases.json"',
-                'href="' + guide(name) + '/blob/main/benchmark/cases.json"',
-            )
         )
         (folder / slug).mkdir(exist_ok=True)
+        if compare:
+            for file in ("baseline.json", "cases.json"):
+                shutil.copyfile(source / file, folder / slug / file)
+        else:
+            for file in ("baseline.json", "cases.json"):
+                detail = detail.replace(f'href="{file}"', f'href="{guide(name)}/blob/main/benchmark/{file}"')
         (folder / slug / "index.html").write_text(detail)
         cases = run["cases"]
         count += len(cases)
@@ -84,7 +90,7 @@ def render(out, catalog, header, footer, guide):
                     "product": name,
                     "clipRoot": payload.get("clipRoot", slug + "/audio/"),
                     "strokes": [
-                        {"title": f"{c['gesture']} · {c['reference']}", "tracks": tracks}
+                        {"title": f"{c['gesture']} · {c['reference']}", "tracks": tracks, "paired": payload.get("paired", False)}
                         for c, tracks in zip(cases, payload.get("clips", []))
                         if c["verified"] == (key == "verified")
                     ],

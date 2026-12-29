@@ -207,10 +207,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name", choices=PROJECTS)
     parser.add_argument("--art", type=Path, required=True, help="Art repository root")
+    parser.add_argument("--compare", action="store_true", help="Assemble the local listening comparison outside Pages")
     args = parser.parse_args()
+    if args.compare and args.name != "Pulso":
+        parser.error("--compare requires the Pulso collection")
     name, root = args.name, Path.cwd()
-    out = root / "_site"
-    out.mkdir(exist_ok=True)
+    out = root.parent / "Comparisons" if args.compare else root / "_site"
+    out.mkdir(mode=0o700 if args.compare else 0o755, exist_ok=True)
     if name == "Pulso":
         download_pages(out)
     for file in ("pulso.css", "pulso.js"):
@@ -248,7 +251,7 @@ def main():
         head, tail = html.split('<main id="main">')
         start = head.replace("<title>Pulso ·", "<title>Sound benchmarks ·").replace(
             'href="pulso.css"', 'href="../pulso.css"').replace('src="pulso.js"', 'src="../pulso.js"')
-        overview(out, CATALOG, start + '<main id="main">', "</main>" + tail.split("</main>")[-1], repo)
+        overview(out, CATALOG, start + '<main id="main">', "</main>" + tail.split("</main>")[-1], repo, compare=args.compare)
     check = Check()
     check.feed(html)
     for link in check.urls:

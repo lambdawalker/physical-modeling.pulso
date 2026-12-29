@@ -16,6 +16,12 @@ def radar_widget():
     )
 
 
+def playback_description(data):
+    if data.get("paired"):
+        return "Each round plays one VST3 hit followed by the matching recorded sample. Round two uses the second take from each source."
+    return "Playback uses three takes from the current VST3."
+
+
 def stage_clips(data, source, dest=None):
     """Only publish indexed VST renders. Never copy a recording directory."""
     if not data.get("clips"):

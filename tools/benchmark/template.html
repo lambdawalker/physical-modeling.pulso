@@ -199,7 +199,7 @@ a{color:var(--mint)}
 <div id="dataset" class="tabs" aria-label="Recording set"></div>
 @@RADAR@@
 <details><summary>How the nine axes work</summary>
-<p>Playback uses three takes from the current VST3. The player names one stroke and velocity even when the chart shows an average. Changing the comparison build affects the chart only.</p>
+<p>@@PLAYBACK@@ The player names one stroke and velocity even when the chart shows an average. Changing the comparison build affects the chart only.</p>
 <p>The center is zero error. The outer ring grows in steps of 0.25 to fit the largest value. Use Fixed scale to keep the same range while changing selections. Select an axis for its definition. Unavailable points leave a gap.</p>
 <p>Spectrum, envelope, attack, evolution and auditory bands compare energy distributions. Variation compares the spread between repeated hits. Peaks measure frequency mismatch relative to the higher frequency of each pair. Decay and velocity response are scaled to 60 dB and 18 dB, capped at one. Velocity response compares all softer levels with the strongest and stays fixed across individual velocities.</p>
 <p>The three-part distance always uses the main recording set. The radar shows each error independently. The stereo readings below are separate because the original microphone placement is unknown.</p></details>
@@ -242,7 +242,7 @@ a{color:var(--mint)}
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
-const {current,targets,baseline,clips,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
+const {current,targets,baseline,clips,paired,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
 const all=current.cases, groups=[...new Set(all.map(c=>c.verified))].sort().reverse();
 let group=groups[0], selected, velocity=85;
 const fmt=(v,n=4)=>v.toFixed(n);
@@ -324,7 +324,7 @@ function diagnostics(){
     button.dataset.clip=clipRoot+clips[i][chosen];
     button.setAttribute('aria-label','Play '+hit.gesture+' · '+hit.reference+' at velocity '+chosen);
   }
-  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks:clips[selected]},clipRoot,rows.map(r=>r.velocity),chosen);
+  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks:clips[selected],paired},clipRoot,rows.map(r=>r.velocity),chosen);
   caseMenu.replaceChildren(new Option('All '+label(group).toLowerCase()+' strokes','all'));
   all.forEach((x,i)=>{if(x.verified===group)caseMenu.add(new Option(x.preset+' · '+x.reference+' ('+x.note+')',String(i)))});
   caseMenu.value=scope==='group'?'all':String(selected);
