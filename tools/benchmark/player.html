@@ -10,9 +10,23 @@
 #vstPlayer button{font:600 13px/1.2 system-ui,sans-serif;background:#10181c;color:#d8e5e8;border:1px solid #3a5059;padding:8px 10px;border-radius:7px;cursor:pointer}
 #vstPlayer button:hover{border-color:var(--sea)}
 #vstPlayer button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#0b231b}
-#vstPlayer audio{flex:1 1 270px;width:100%;min-width:0;max-width:380px;height:40px;color-scheme:dark}
+#vstPlayer .clip-transport{flex:1 1 285px;min-width:0;max-width:380px;display:grid;gap:7px}
+#vstPlayer audio{display:block;width:100%;min-width:0;max-width:none;height:40px;color-scheme:dark}
+#vstPlayer .clip-tools,#clipSources{display:flex;gap:5px}
+#clipSources{flex:1}
+#clipSources button,#vstPlayer .clip-tools>button{white-space:nowrap;padding:8px 6px}
+#clipSources button{display:flex;justify-content:center;align-items:center;gap:6px;flex:1 0 auto}
+#vstPlayer #chooseMp3{flex:1.3;color:var(--golden)}
+#vstPlayer #removeMp3{color:var(--hint);padding-inline:10px}
+#localName{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:var(--hint);font-size:12px;max-width:100%}
+#clipSources button:before{content:"";width:9px;height:10px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#clipSources button.playing:before{clip-path:inset(0 round 1px)}
+#clipSources button[data-source=reference][aria-pressed=true]{background:var(--golden);border-color:var(--golden);color:#291902}
+#vstPlayer .clip-tag.recorded{color:var(--golden)}
+#clipSources button:focus-visible{outline:2px solid var(--golden);outline-offset:2px}
 #clipAlert:not(:empty){flex-basis:100%;color:#ffb7a8}
-@media(max-width:850px){#vstPlayer{padding:12px 14px}#vstPlayer audio{max-width:none}}
+@media(max-width:900px){#vstPlayer{padding:12px 14px}#vstPlayer .clip-transport{flex-basis:100%;max-width:none}}
+@media(max-width:400px){#clipSources button,#vstPlayer .clip-tools>button{font-size:12px;gap:4px;padding-inline:4px}#clipSources{gap:3px}}
 @media print{#vstPlayer{display:none}}
 #clipOrder{display:flex;align-items:center;gap:5px;margin-top:5px;white-space:nowrap;
  font:600 12px/1.6 system-ui,sans-serif;color:#aabdc1}
@@ -28,9 +42,22 @@
     </div>
     <span id="clipName"></span>
     <select id="clipStroke" aria-label="Stroke to hear" hidden></select>
+    <span id="localName" hidden></span>
   </div>
   <div class="clip-levels">Velocity <span id="clipVelocities"></span></div>
-  <audio controls preload="metadata" aria-label="VST3 preview"></audio>
+  <div class="clip-transport">
+    <div class="clip-tools">
+      <div id="clipSources" role="group" aria-label="Play a source or alternate hits" hidden>
+        <button type="button" data-source="vst" title="Play three hits from the measured plug-in">VST3</button>
+        <button type="button" data-source="reference" title="Play the three recorded hits">Reference</button>
+        <button type="button" data-source="compare" title="Alternate VST3 and recorded hits twice">Compare</button>
+      </div>
+      <input type="file" id="localMp3" accept=".mp3,audio/mpeg" hidden>
+      <button type="button" id="chooseMp3" title="Choose a reference MP3 for this stroke and velocity. It stays on this device." hidden>+ Open local MP3</button>
+      <button type="button" id="removeMp3" title="Forget the local MP3 and return to the VST3" hidden>Remove</button>
+    </div>
+    <audio controls preload="metadata" aria-label="VST3 preview"></audio>
+  </div>
   <span id="clipAlert" role="status"></span>
 </div>
 <script>
@@ -39,7 +66,13 @@ const vstPlayer=(()=>{
   const label=box.querySelector('#clipName'), menu=box.querySelector('select');
   const levels=box.querySelector('#clipVelocities'), status=box.querySelector('#clipAlert');
   const order=box.querySelector('#clipOrder'), tag=box.querySelector('.clip-tag');
-  const original=tag.textContent;
+  const sources=box.querySelector('#clipSources');
+  const reference=sources.querySelector('[data-source=reference]');
+  const compare=sources.querySelector('[data-source=compare]');
+  const input=box.querySelector('#localMp3'), localName=box.querySelector('#localName');
+  const open=box.querySelector('#chooseMp3'), remove=box.querySelector('#removeMp3');
+  const titles={vst:tag.textContent,reference:'Reference recording · 3 takes',compare:'VST3 vs. sample · 2 rounds'};
+  let mode, urls, description, track, dataset, localURL;
   let frame, activeStep=-1;
   function markStep(){
     const ready=!order.hidden && audio.duration>0 && Number.isFinite(audio.duration);
@@ -56,13 +89,23 @@ const vstPlayer=(()=>{
   for(const event of ['seeked','seeking','loadedmetadata','emptied','durationchange']){
     audio.addEventListener(event,markStep);
   }
-  const unavailable=()=>{status.textContent='Clip unavailable. Check that the benchmark audio files are present.'};
+  function unavailable(){
+    if(localURL && mode==='reference'){
+      clearLocal();
+      status.textContent='Could not play this file. Choose a valid MP3.';
+    }else status.textContent='Clip unavailable. Check that the benchmark audio files are present.';
+  }
   audio.onerror=unavailable;
   function updateButtons(){
     cancelAnimationFrame(frame);
     follow();
+    for(const button of sources.children){
+      const selected=button.dataset.source===mode;
+      button.setAttribute('aria-pressed',String(selected));
+      button.classList.toggle('playing',selected && !audio.paused);
+    }
     for(const button of document.querySelectorAll('.play-hit')){
-      const active=!audio.paused && button.dataset.clip===audio.getAttribute('src');
+      const active=!audio.paused && button.dataset.clip===track;
       button.setAttribute('aria-pressed',String(active));
       button.textContent=active?'Ⅱ':'▶';
     }
@@ -72,11 +115,78 @@ const vstPlayer=(()=>{
     if(!audio.paused){audio.pause();audio.currentTime=0;return}
     status.textContent='';
     audio.currentTime=0;
-    audio.play().catch(e=>{if(e.name!=='AbortError')unavailable()});
+    const requested=audio.src;
+    audio.play().catch(error=>{
+      if(error.name==='AbortError' || requested!==audio.src)return;
+      if(error.name==='NotAllowedError'){
+        status.textContent='Press play to start the selected audio.';
+      }else unavailable();
+    });
   }
+  function choose(next){
+    mode=next;
+    order.hidden=mode!=='compare';
+    tag.textContent=mode==='reference' && localURL?'Local MP3 · Listening only':titles[mode];
+    tag.classList.toggle('recorded',mode==='reference');
+    const src=urls[mode];
+    if(audio.getAttribute('src')!==src){
+      audio.pause();
+      status.textContent='';
+      audio.preload=src.startsWith('https://')?'none':'metadata';
+      audio.src=src;
+    }
+    const sequence=mode==='compare'?'VST3, sample, VST3, sample':tag.textContent;
+    audio.setAttribute('aria-label',description+' · '+sequence);
+    updateButtons();
+  }
+  for(const button of sources.children){
+    button.onclick=()=>{choose(button.dataset.source);play()};
+  }
+  function refreshSources(){
+    const paired=!!urls.compare;
+    sources.hidden=paired && !urls.vst; // Older comparison reports had one combined clip.
+    compare.hidden=!paired;
+    reference.hidden=!urls.reference;
+    reference.textContent=localURL?'Local MP3':'Reference';
+    reference.title=localURL?'Play your MP3 on this device':'Play the three recorded hits';
+    open.hidden=paired || !!localURL;
+    remove.hidden=localName.hidden=!localURL;
+    box.setAttribute('aria-label',paired || localURL?'Compare VST3 and reference sample':'Listen to the measured VST3');
+  }
+  function forgetFile(){
+    if(localURL)URL.revokeObjectURL(localURL);
+    localURL=null;
+    localName.textContent='';
+    input.value='';
+  }
+  function clearLocal(){
+    delete urls.reference;
+    choose('vst');
+    forgetFile();
+    refreshSources();
+  }
+  remove.onclick=()=>{clearLocal();open.focus({preventScroll:true})};
+  open.onclick=()=>input.click();
+  input.onchange=()=>{
+    const file=input.files[0];
+    if(!file || urls.compare)return;
+    if(!file.size || !/\.mp3$/i.test(file.name)){
+      input.value='';
+      status.textContent='Choose a non-empty MP3 file.';
+      return;
+    }
+    // Keep the file in this tab only. It never enters the report or its exports.
+    localURL=URL.createObjectURL(file);
+    localName.textContent=file.name;
+    urls.reference=localURL;
+    refreshSources();
+    choose('reference');
+    reference.focus({preventScroll:true});
+    play();
+  };
   function show(stroke,root,velocities,velocity,choices=null){
     box.hidden=!stroke;
-    if(!stroke){audio.pause();audio.removeAttribute('src');return}
+    if(!stroke){audio.pause();audio.removeAttribute('src');forgetFile();return}
     label.hidden=!!choices;
     menu.hidden=!choices;
     if(choices){
@@ -84,18 +194,24 @@ const vstPlayer=(()=>{
       menu.selectedIndex=choices.indexOf(stroke);
     }
     label.textContent=stroke.title;
-    order.hidden=!stroke.paired;
-    tag.textContent=stroke.paired?'VST3 vs. sample · 2 rounds':original;
-    box.setAttribute('aria-label',stroke.paired?'Compare VST3 and reference sample':'Listen to the measured VST3');
-    const src=root+stroke.tracks[velocity];
-    if(audio.getAttribute('src')!==src){
-      audio.pause();
-      status.textContent='';
-      audio.preload=src.startsWith('https://')?'none':'metadata';
-      audio.src=src;
+    description=stroke.title+' · velocity '+velocity;
+    const nextTrack=root+stroke.tracks[velocity];
+    if(nextTrack!==track || dataset!==stroke.pool || stroke.paired)forgetFile();
+    track=nextTrack;
+    dataset=stroke.pool;
+    // When a checkout finds its matching recordings, start in the same
+    // alternating mode as the offline comparison. Keep the choice on later hits.
+    const sameEdition=!!urls?.compare===!!stroke.paired;
+    const defaultMode=stroke.paired?'compare':'vst';
+    urls={[defaultMode]:track};
+    const solo=stroke.solos?.[velocity];
+    if(solo){
+      urls.vst=root+solo.vst;
+      urls.reference=root+solo.reference;
     }
-    const sequence=stroke.paired?'VST3, sample, VST3, sample':'three VST takes';
-    audio.setAttribute('aria-label',stroke.title+' · velocity '+velocity+' · '+sequence);
+    if(localURL)urls.reference=localURL;
+    refreshSources();
+    choose(sameEdition && urls[mode]?mode:defaultMode);
     const radarVelocity=document.getElementById('radarVelocity');
     levels.replaceChildren(...velocities.map(v=>{
       const b=document.createElement('button');
@@ -107,7 +223,6 @@ const vstPlayer=(()=>{
       };
       return b;
     }));
-    updateButtons();
   }
   return {show,play};
 })();

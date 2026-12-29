@@ -6,20 +6,22 @@
 """Assemble a static Pulso guide from a local checkout and the Art gallery."""
 import argparse
 import json
-import re
 import shutil
 import string
 import sys
-from overview import render as overview
-from scores import measurements, stage_clips
 import wave
 from html import escape as esc
 from html.parser import HTMLParser
 from pathlib import Path
 
+from listening import listening_page
+from overview import public_archive
+from overview import render as overview
+from scores import edition, measurements, playback_description, stage_clips
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from workspace import PROJECTS, OWNER, SHARED_BUILD
+from workspace import OWNER, PROJECTS, SHARED_BUILD
 
 CATALOG = json.loads((HERE / "catalog.json").read_text())
 assert CATALOG.keys() == SHARED_BUILD
@@ -140,7 +142,7 @@ def library(name):
         <article><h3>Compare a take</h3><p>Load dry stems into Escenario, place the players on a shared stage and export the mic channels. Compare the result with a reference in the modeling lab.</p></article></div></section>"""
 
 
-def player(name, root, out):
+def player(name, root, out, *, listen=False):
     d = CATALOG[name]
     session = json.loads((root / "docs/session.json").read_text())
     for key, folder, ext in [("shot", "Screenshots", "png"), ("wav", "Demos", "wav"), ("mid", "Demos", "mid")]:
@@ -158,10 +160,29 @@ def player(name, root, out):
         location.mkdir(exist_ok=True)
         for filename in ("baseline.json", "cases.json"):
             shutil.copyfile(report.parent / filename, location / filename)
-        public = report.read_text().replace(
+        # The checkout-only script can find local recordings when opened on disk.
+        before, marker, rest = report.read_text().partition('<script id="checkoutAudio">')
+        if marker:
+            _, end, tail = rest.partition("</script>")
+            if not end:
+                raise ValueError("Incomplete workspace player script")
+            before += tail
+        public = before.replace(
             "<b>PULSO</b>", '<a href="../index.html" style="color:var(--mint)">← Guide</a>'
         )
-        stage_clips(measurements(public), report.parent / "audio", location / "audio")
+        payload = measurements(public)
+        if listen:
+            preview = listening_page(payload, location / "audio")
+            content = json.dumps(preview, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+            marker = '<script id="measurements" type="application/json">'
+            top, _, data = public.partition(marker)
+            public = (
+                top.replace(edition(False), edition(False, listen=True))
+                .replace(playback_description(payload), playback_description(preview))
+                + marker + content + "</script>" + data.split("</script>", 1)[1]
+            )
+        else:
+            stage_clips(payload, report.parent / "audio", location / "audio")
         (location / "index.html").write_text(public)
         buttons.append(("Sound benchmark", "benchmark/index.html"))
     lead = hero("Player guide  /  "+d["family"], name, d["intro"], art_image(name), buttons)
@@ -207,10 +228,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name", choices=PROJECTS)
     parser.add_argument("--art", type=Path, required=True, help="Art repository root")
-    parser.add_argument("--compare", action="store_true", help="Assemble the local listening comparison outside Pages")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--compare", action="store_true", help="Assemble the local listening comparison outside Pages")
+    modes.add_argument("--public-zip", action="store_true", help="Also write the portable public benchmark to dist/")
+    modes.add_argument("--listening", action="store_true", help="Use the reviewed comparison MP3s for the hosted benchmark")
     args = parser.parse_args()
-    if args.compare and args.name != "Pulso":
-        parser.error("--compare requires the Pulso collection")
+    if (args.compare or args.public_zip) and args.name != "Pulso":
+        parser.error("--compare and --public-zip require the Pulso collection")
+    if args.listening and args.name not in {*CATALOG, "Pulso"}:
+        parser.error("--listening requires an instrument or Pulso")
     name, root = args.name, Path.cwd()
     out = root.parent / "Comparisons" if args.compare else root / "_site"
     out.mkdir(mode=0o700 if args.compare else 0o755, exist_ok=True)
@@ -226,7 +252,7 @@ def main():
         original = (out / "index.html").read_text()
         if 'src="pulso.js"' not in original:
             (out / "index.html").replace(out / "listening.html")
-    body = player(name, root, out) if name in CATALOG else library(name)
+    body = player(name, root, out, listen=args.listening) if name in CATALOG else library(name)
     refs = {
         "Pulso": [("Feature guide", "docs/roadmap.md"), ("Escenario & lab", "docs/escenario.md"),
                   ("Installation", "docs/suite.md"), ("Development", "docs/workspace.md")],
@@ -248,10 +274,13 @@ def main():
         source=repo(name), home=page("Pulso"), common=page("Common"), art=page("Art"),
         resources=links(resources), legacy=str(int(name in LEGACY)))
     if name == "Pulso":
+        html = html.replace(f'href="{page("Pulso")}benchmark/"', 'href="benchmark/index.html"')
         head, tail = html.split('<main id="main">')
-        start = head.replace("<title>Pulso ·", "<title>Sound benchmarks ·").replace(
+        title = "Private comparisons" if args.compare else "Sound benchmarks"
+        start = head.replace("<title>Pulso ·", f"<title>{title} ·").replace(
+            'href="benchmark/index.html"', 'href="index.html"').replace(
             'href="pulso.css"', 'href="../pulso.css"').replace('src="pulso.js"', 'src="../pulso.js"')
-        overview(out, CATALOG, start + '<main id="main">', "</main>" + tail.split("</main>")[-1], repo, compare=args.compare)
+        overview(out, CATALOG, start + '<main id="main">', "</main>" + tail.split("</main>")[-1], repo, compare=args.compare, listen=args.listening)
     check = Check()
     check.feed(html)
     for link in check.urls:
@@ -262,6 +291,10 @@ def main():
         if not (out / link / "index.html" if link.endswith("/") else out / link).is_file():
             raise ValueError(f"Missing page target {link}")
     (out / "index.html").write_text(html)
+    if args.public_zip:
+        target = root / "dist/Pulso-benchmark-public.zip"
+        public_archive(out, CATALOG, target)
+        print(f"Portable public benchmark • {target}")
     print(f"{name} • {len(check.urls)} page targets checked")
 
 

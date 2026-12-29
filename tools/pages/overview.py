@@ -3,11 +3,15 @@
 import base64
 import json
 import shutil
+import tempfile
 from html import escape
 from pathlib import Path
 from string import Template
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
+from listening import listening_page
 from scores import (
+    edition,
     lab_widget,
     measurements,
     playback_description,
@@ -16,6 +20,37 @@ from scores import (
 )
 
 HERE = Path(__file__).resolve().parent
+
+
+def public_archive(out, catalog, target):
+    """Package only generated reports and the reviewed synthetic clips."""
+    folder = out / "benchmark"
+    home = (folder / "index.html").read_text()
+    if f'id="edition">{edition(False)}<' not in home:
+        raise ValueError("Expected the public benchmark overview")
+    records = json.loads((HERE / "scores.json").read_text())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        path = Path(tmp) / target.name
+        with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
+            # Open the benchmark at the archive root.
+            home = home.replace('src="../', 'src="').replace('href="../', 'href="')
+            archive.writestr("index.html", home)
+            for file in ("pulso.js", "pulso.css"):
+                archive.write(out / file, file)
+            for name, instrument in catalog.items():
+                image = instrument["art"] + ".png"
+                archive.write(out / image, image)
+                report = folder / name.lower() / "index.html"
+                data = measurements(report.read_text())
+                if data != records[name] or not data.get("clips") or data.get("clipRoot"):
+                    raise ValueError(f"Build {name} with its local public previews first")
+                files = stage_clips(data, report.parent / "audio")
+                archive.write(report, report.relative_to(folder))
+                for filename in sorted(files):
+                    audio = report.parent / "audio" / filename
+                    archive.write(audio, audio.relative_to(folder), compress_type=ZIP_STORED)
+        path.replace(target)
 
 
 def comparison_rows(target, cases, verified):
@@ -30,13 +65,14 @@ def comparison_rows(target, cases, verified):
     ]
 
 
-def render(out, catalog, header, footer, guide, *, compare=False):
+def render(out, catalog, header, footer, guide, *, compare=False, listen=False):
     records = json.loads((HERE / "scores.json").read_text())
     if records.keys() != catalog.keys():
         raise ValueError("Refresh the complete collection with tools/pages/scores.py")
     template = (HERE.parent / "benchmark/template.html").read_text()
     radar = radar_widget()
     template = template.replace("@@RADAR@@", radar).replace("@@LAB@@", lab_widget())
+    template = template.replace("@@CHECKOUT@@", "")
     profiles = []
     folder = out / "benchmark"
     folder.mkdir(exist_ok=True)
@@ -50,7 +86,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
             payload = measurements((source / "index.html").read_text())
             if not payload.get("paired") or not payload.get("clips"):
                 raise ValueError(f"Render the local comparison for {name} first")
-        elif payload.get("paired"):
+        elif payload.get("paired") or "solos" in payload:
             raise ValueError(f"Private comparison in public scores for {name}")
         run = payload["current"]
         if run["plugin"] != name:
@@ -60,7 +96,9 @@ def render(out, catalog, header, footer, guide, *, compare=False):
         # Offline workspaces can stage the sibling files. Pages serves the same
         # content-addressed assets from each instrument without a second Git copy.
         media = source / "audio"
-        if payload.get("clips") and (compare or media.is_dir()):
+        if listen:
+            payload = listening_page(payload, folder / slug / "audio")
+        elif payload.get("clips") and (compare or media.is_dir()):
             stage_clips(payload, media, folder / slug / "audio", private=compare)
         elif payload.get("clips"):
             owner, project = guide(name).split("/")[-2:]
@@ -70,6 +108,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
         )
         detail = (
             template.replace("@@PLAYBACK@@", playback_description(payload))
+            .replace("@@EDITION@@", edition(compare, listen=listen))
             .replace("@@NAME@@", name)
             .replace("@@FAMILY@@", instrument["family"])
             .replace("@@MODEL@@", base64.b64encode((out / image).read_bytes()).decode())
@@ -111,6 +150,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
                             "title": f"{c['gesture']} · {c['reference']}",
                             "tracks": tracks,
                             "paired": payload.get("paired", False),
+                            "solos": payload["solos"][i] if "solos" in payload else None,
                         }
                         for i, (c, tracks) in enumerate(zip(cases, payload.get("clips", [])))
                         if c["verified"] == (key == "verified")
@@ -154,6 +194,7 @@ def render(out, catalog, header, footer, guide, *, compare=False):
             f'<div class="scores">{"".join(scores)}</div></a>'
         )
     body = Template((HERE / "overview.html").read_text()).substitute(
+        edition=edition(compare, listen=listen),
         radar=radar,
         profiles=json.dumps(profiles, allow_nan=False, separators=(",", ":")).replace(
             "<", r"\u003c"

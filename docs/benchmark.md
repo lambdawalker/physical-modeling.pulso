@@ -12,9 +12,17 @@ A successful run refreshes the HTML. To regenerate the reports from saved number
 
 ## Listen to a stroke
 
-Use **VST3 playback** on the collection page or an instrument report. Choose a stroke and velocity, then press play to hear the three consecutive takes used for that measurement. The play icon on a table row selects and plays that stroke. When the radar shows an average, the player names the individual stroke and velocity you will hear. Choose **Extra velocities** in Cuero and Dueto to hear 57 and 99.
+On GitHub Pages, choose a stroke and velocity in the **Listening edition**. Use **Reference** to hear the recorded hits alone, **VST3** for the measured plug-in and **Compare** for VST3 → recording → VST3 → recording. The hosted reports use a reviewed set of short MP3s bound to each measured binary. The portable public ZIP still contains only synthesized previews.
 
-The public player uses the current VST3 output. Shortening quiet gaps between takes makes differences easier to hear. Levels are preserved across velocities. The scores use the full uncompressed renders. **Compare with** changes the chart while the player keeps the current sound.
+Open an instrument's `benchmark/index.html` from disk or localhost. With a matching local comparison, the report shows **Private edition** and three buttons above the audio controls. **Reference** plays the recorded takes for the selected stroke and velocity. **VST3** plays the plug-in, and **Compare** alternates the two sources twice. The selection follows the stroke and velocity. The blind test also includes the matching recording.
+
+If the heading says **Public edition**, check the local comparison first. For Chispa, open `Chispa/benchmark/private/comparison/index.html` directly or rebuild it with `Pulso/tools/benchmark/run --listen --compare Chispa` from the workspace parent. The comparison must match the measured plug-in, protocol and validation recordings. Its playback index stays under `benchmark/private/`. Distribute the public ZIP when sharing the reports.
+
+Choose a stroke and velocity in the collection or instrument report. **VST3** plays the three consecutive takes used for that measurement. The play icon on a table row selects and plays that stroke. When the radar shows an average, the player names the individual stroke and velocity you will hear. Choose **Extra velocities** in Cuero and Dueto to hear 57 and 99.
+
+The **public edition** ships synthesized audio only. **Open local MP3** lets you switch between the VST3 and a file on your device. The browser forgets the file when you remove it, change the instrument, stroke, recording set or velocity, or reload the page. Nothing is uploaded. Your file does not change the scores, the blind test or exported data.
+
+The player shortens quiet gaps between takes and preserves levels across velocities. The scores use the full uncompressed renders. **Compare with** changes the chart while the player keeps the current sound.
 
 After measuring a new build, run the following from the workspace parent with its exact Linux VST3 still in place. Omit the product names to render all seven instruments.
 
@@ -25,6 +33,14 @@ uv run Pulso/tools/pages/scores.py
 
 The [renderer](../tools/benchmark/listen.py) checks the binary digest, restores the case parameters and renders in benchmark order. It verifies the median level, peak, centroid, onset and tail against the latest report before encoding. Ordinary previews need the measured plug-in. Blind previews also need the archived earlier binary. Keep each instrument's `benchmark/audio/` with `benchmark/index.html` for offline playback. The collection site uses those same files. A new binary without matching clips hides the player until you render again.
 
+### Share the public edition
+
+With all seven public previews available, run this from the Pulso documentation checkout. It builds `_site/benchmark/index.html` and a portable copy in `dist/Pulso-benchmark-public.zip`. Extract the ZIP and open `index.html` to listen offline. The archive includes only the reports, their visual assets and the synthesized MP3s listed in the reviewed public data. The public ZIP and private build options are mutually exclusive.
+
+```sh
+uv run tools/pages/build.py Pulso --art ../Art --public-zip
+```
+
 ### Listen to the VST3 and sample side by side
 
 From the workspace parent, run the following with the pinned private files and the measured plug-ins available.
@@ -34,9 +50,19 @@ Pulso/tools/benchmark/run --listen --compare
 (cd Pulso && uv run tools/pages/build.py Pulso --art ../Art --compare)
 ```
 
-Open `Comparisons/benchmark/index.html`. Each MP3 plays **VST3 → Sample → VST3 → Sample**. The highlighted label follows playback and seeking. The renderer checks each WAV against its stored digest and uses takes 1 and 2 from both sources. It aligns the four attacks and preserves the recorded levels. Scoring still uses all three takes per source.
+Open `Comparisons/benchmark/index.html`. The **private edition** includes all three sources in the player.
 
-The private reports live in each instrument’s ignored `benchmark/private/comparison/`. Keep the comparison folder and its MP3s local.
+- **VST3** plays the three synthesized hits for the selected stroke and velocity.
+- **Reference** plays an MP3 of the three matching recorded takes. The renderer verifies each WAV against its stored digest and checks the measurements before encoding.
+- **Compare** plays **VST3 → Sample → VST3 → Sample**. It aligns the attacks of takes 1 and 2 from both sources and preserves the recorded levels. The highlighted label follows playback and seeking.
+
+Changing the stroke or velocity keeps the source selection and stops playback. Press the same source button during playback to stop. Scoring uses all three takes per source. Use **Blind test** for the separate level-matched comparison.
+
+The assembled MP3s live under `Comparisons/benchmark/<instrument>/audio/`. For example, `cuero/audio/reference-01-85-*.mp3` is the first Cuero stroke at velocity 85. The two digits identify the stroke in the original case list, independent of display order. Files starting with `compare-` contain both sources. Blind listening references have `-ref-` in their filenames.
+
+The source reports live in each instrument’s ignored `benchmark/private/comparison/`. Keep the working comparison folder local. Pages uses only the approved [listening archives](../tools/pages/listening/README.md). The standard build and portable ZIP use a separate set of synthesized files.
+
+To reproduce the hosted collection locally, run `uv run tools/pages/build.py Pulso --art ../Art --listening` and `uv run tools/pages/check.py Pulso --listening` in the documentation checkout. Instrument guide workflows use the same option on the pinned builder.
 
 ## Use the next improvements panel
 
@@ -205,7 +231,7 @@ Each product stores the following under `benchmark/`.
 | `audio/` | Current synthetic previews and blind pairs with a manifest. Keep private comparisons under `private/comparison/`. |
 | `previous-*.json` | Selected earlier measurements for a documented change |
 
-Keep the manifests and numerical baselines with the instrument. Share the numerical reports and synthetic previews. Keep WAV inputs, recorded comparison clips, service responses and access tokens private. For a deliberately new series, archive the entire previous benchmark directory outside the checkout, provide a reviewed case map in a new folder with the same ignore rules and run `--fetch --initialize`. Initialization only creates missing baselines. The protocol fingerprints the scoring code, native host, case map and reference hashes. Changed protocols or changed profile ranges stop comparison. Pin the old tool revision to reproduce a historical protocol.
+Keep the manifests and numerical baselines with the instrument. Share the numerical reports and synthetic previews. Keep WAV inputs, unreviewed comparison clips, service responses and access tokens private. For a deliberately new series, archive the entire previous benchmark directory outside the checkout, provide a reviewed case map in a new folder with the same ignore rules and run `--fetch --initialize`. Initialization only creates missing baselines. The protocol fingerprints the scoring code, native host, case map and reference hashes. Changed protocols or changed profile ranges stop comparison. Pin the old tool revision to reproduce a historical protocol.
 
 ## Validate the tools
 

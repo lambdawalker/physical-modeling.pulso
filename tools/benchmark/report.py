@@ -13,6 +13,7 @@ from summary import compare, published
 # summary adds the shared tools directory when run from a product checkout.
 # isort: split
 from pages.scores import (
+    edition,
     lab_widget,
     measurements,
     playback_description,
@@ -35,6 +36,26 @@ INSTRUMENTS = {
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_checkout_audio(folder, payload):
+    """Write a local playback index after stage_clips has checked the private media."""
+    index = folder / "checkout.js"
+    if not payload.get("paired") or not payload.get("solos"):
+        index.unlink(missing_ok=True)
+        return
+    run = payload["current"]
+    media = {key: run[key] for key in ("binary", "protocol")}
+    media["validation"] = run.get("validation", {})
+    media["edition"] = edition(True)
+    media["help"] = playback_description(payload)
+    media.update({key: payload[key] for key in ("solos", "clips", "blind") if key in payload})
+    # Browsers restrict fetch() for file: documents. A classic script also
+    # works when the musician opens the offline report by double-clicking it.
+    body = json.dumps(media, allow_nan=False, separators=(",", ":"))
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as temp:
+        temp.write(f"loadLocalComparison({body});\n".encode())
+    os.replace(temp.name, index)
 
 
 def load_lab(folder, run):
@@ -176,6 +197,8 @@ def generate(folder, output_folder=None):
             payload["clips"] = media["clips"]
             if media.get("paired"):
                 payload["paired"] = True
+            if "solos" in media:
+                payload["solos"] = media["solos"]
             if (
                 lab
                 and media.get("blind")
@@ -197,8 +220,14 @@ def generate(folder, output_folder=None):
     data = json.dumps(payload, separators=(",", ":"), allow_nan=False).replace(
         "<", r"\u003c"
     )
+    checkout = ""
+    if output_folder == folder and payload.get("clips"):
+        loader = (HERE / "checkout.js").read_text(encoding="utf-8")
+        checkout = f'<script id="checkoutAudio">\n{loader}</script>'
     page = (
         page.replace("@@PLAYBACK@@", playback_description(payload))
+        .replace("@@CHECKOUT@@", checkout)
+        .replace("@@EDITION@@", edition(payload.get("paired")))
         .replace("@@NAME@@", name)
         .replace("@@FAMILY@@", family)
         .replace("@@MODEL@@", base64.b64encode(image).decode())
@@ -212,6 +241,8 @@ def generate(folder, output_folder=None):
         temp.write(page.encode())
     os.chmod(temp.name, 0o644)
     os.replace(temp.name, output)
+    if output_folder == folder / "private/comparison" and manifest.parent.is_dir():
+        write_checkout_audio(manifest.parent, payload)
     return output
 
 

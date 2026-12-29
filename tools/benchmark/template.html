@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>@@NAME@@ · Pulso sound benchmark</title>
+<title>@@NAME@@ · Pulso sound benchmark · @@EDITION@@</title>
 <style>
 :root{--bg:#101418;--box:#15191e;--hover:#20292d;--line:#30383d;--muted:#a8b5be;--ink:#f6f2e8;--mint:#69e1bc;--orange:#ffb56f;--red:#ff9281;--mono:ui-monospace,"DejaVu Sans Mono",monospace}
 *{box-sizing:border-box}
@@ -189,6 +189,7 @@ a{color:var(--mint)}
 <main>
 <div class="hero">
 <section class="intro"><div class="tag">@@FAMILY@@ &nbsp; / &nbsp; Stereo VST3</div>
+<div id="edition" class="dim">@@EDITION@@</div>
 <h1>@@NAME@@</h1><div class="meta" id="meta"></div></section>
 <img class="model" alt="@@NAME@@ · @@FAMILY@@" src="data:image/png;base64,@@MODEL@@">
 <section class="score">
@@ -206,7 +207,7 @@ a{color:var(--mint)}
 @@RADAR@@
 @@LAB@@
 <details><summary>How the nine axes work</summary>
-<p>@@PLAYBACK@@ The player names one stroke and velocity even when the chart shows an average. Changing the comparison build updates the radar, score change and stroke table. The guidance panel and blind test use the saved previous test.</p>
+<p><span id="playbackHelp">@@PLAYBACK@@</span> The player names one stroke and velocity even when the chart shows an average. Changing the comparison build updates the radar, score change and stroke table. The guidance panel and blind test use the saved previous test.</p>
 <p>The center is zero error. The outer ring grows in steps of 0.25 to fit the largest value. Use Fixed scale to keep the same range while changing selections. Select an axis for its definition. Unavailable points leave a gap.</p>
 <p>Spectrum, envelope, attack, evolution and auditory bands compare energy distributions. Variation compares the spread between repeated hits. Peaks measure frequency mismatch relative to the higher frequency of each pair. Decay and velocity response are scaled to 60 dB and 18 dB, capped at one. Velocity response compares all softer levels with the strongest and stays fixed across individual velocities.</p>
 <p>The three-part distance always uses the main recording set. The radar shows each error independently. The stereo readings below are separate because the original microphone placement is unknown.</p></details>
@@ -249,7 +250,8 @@ a{color:var(--mint)}
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
-const {current,targets,baseline,clips,paired,lab,blind,clipRoot='audio/'}=JSON.parse(byId('measurements').textContent);
+const {current,targets,baseline,lab,...media}=JSON.parse(byId('measurements').textContent);
+let {clips,paired,solos,blind,clipRoot='audio/'}=media;
 const all=current.cases, groups=[...new Set(all.map(c=>c.verified))].sort().reverse();
 let group=groups[0], selected, velocity=85;
 const fmt=(v,n=4)=>v.toFixed(n);
@@ -350,8 +352,8 @@ function diagnostics(){
     button.dataset.clip=clipRoot+clips[i][clipKey(chosen)];
     button.setAttribute('aria-label','Play '+hit.gesture+' · '+hit.reference+' at velocity '+chosen);
   }
-  const tracks=clips&&Object.fromEntries(rows.map(r=>[r.velocity,clips[selected][clipKey(r.velocity)]]));
-  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks,paired},clipRoot,rows.map(r=>r.velocity),chosen);
+  const tracksFor=bank=>bank&&Object.fromEntries(rows.map(r=>[r.velocity,bank[selected][clipKey(r.velocity)]]));
+  vstPlayer.show(clips&&{title:c.gesture+' · '+c.reference,tracks:tracksFor(clips),paired,pool,solos:tracksFor(solos)},clipRoot,rows.map(r=>r.velocity),chosen);
   caseMenu.replaceChildren(new Option('All '+label(group).toLowerCase()+' strokes','all'));
   all.forEach((x,i)=>{if(x.verified===group)caseMenu.add(new Option(x.preset+' · '+x.reference+' ('+x.note+')',String(i)))});
   caseMenu.value=scope==='group'?'all':String(selected);
@@ -521,5 +523,6 @@ byId('export').onclick=()=>{
 display();
 if(blind && query.get('view')==='blind')instrumentLab.choose('Blind test');
 </script>
+@@CHECKOUT@@
 </body>
 </html>

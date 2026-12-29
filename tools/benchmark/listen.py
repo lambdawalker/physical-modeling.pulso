@@ -33,11 +33,11 @@ from summary import published
 from pages.scores import track_key
 
 
-def sample_pair(folder, case, pool, velocity, hashes):
+def sample_takes(folder, case, pool, velocity, hashes):
     folder = folder / "private"
     if pool != "values":
         folder = folder / pool
-    for take in TAKES[:2]:
+    for take in TAKES:
         name = f"{case['preset']}_{case['source']}_{velocity}_{take}.wav"
         raw = (folder / name).read_bytes()
         if digest(raw) != hashes[name]:
@@ -48,7 +48,7 @@ def sample_pair(folder, case, pool, velocity, hashes):
 def comparison(takes, references):
     # Equal time slots let the same four labels follow an MP3 through seeks.
     parts = []
-    for pair in zip(takes[:2], references, strict=True):
+    for pair in zip(takes[:2], references[:2], strict=True):
         for hit in pair:
             start = (100 + features(hit)["onset"] - 40) * RATE // 1000
             level = np.max(np.abs(hit), axis=1)
@@ -64,17 +64,18 @@ def comparison(takes, references):
     return audio.reshape(-1, 2)
 
 
-def clip(takes, row, references=None):
-    # Check the actual, untrimmed signal against the recorded VST statistics.
+def clip(takes, row, *, reference=False):
+    # Compare untrimmed takes with the measured side before shortening quiet gaps.
+    if len(takes) != len(TAKES):
+        raise ValueError("Incomplete preview takes")
     hits = [features(take) for take in takes]
     for key in ("db", "peak", "centroid", "tail", "onset"):
         value = median([hit[key] for hit in hits])
-        if not np.isclose(value, row[key], rtol=1e-6, atol=1e-7):
+        field = "ref_" + key if reference else key
+        if not np.isclose(value, row[field], rtol=1e-6, atol=1e-7):
             raise ValueError(
-                f"Render mismatch at velocity {row['velocity']}: {key} {value} vs {row[key]}"
+                f"Render mismatch at velocity {row['velocity']}: {field} {value} vs {row[field]}"
             )
-    if references is not None:
-        return comparison(takes, references)
     sequence = []
     for take in takes:
         # Keep 40 ms of pre-roll and at least 500 ms per hit. Only shorten
@@ -200,10 +201,21 @@ def trial_files(stage, index, velocity, sounds):
 
 def managed_files(index):
     paths = {name for tracks in index.get("clips", []) for name in tracks.values()}
+    for row in index.get("solos", []):
+        for sides in row.values():
+            paths.update(sides.values())
     for row in index.get("blind", {}).get("tracks", []):
         for files in row.values():
             paths.update(files)
     return paths
+
+
+def preview(stage, name, signal):
+    path = stage / "clip.mp3"
+    encode(path, signal)
+    filename = f"{name}-{digest(path.read_bytes())[:12]}.mp3"
+    path.replace(stage / filename)
+    return filename
 
 
 def render(name, host, paired=False):
@@ -232,9 +244,9 @@ def render(name, host, paired=False):
             locks[pool] = json.loads((folder / f"{lock}.json").read_text())
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         stage = Path(tmp)
-        files, trials = [], []
+        files, trials, solos = [], [], []
         for index, case in enumerate(run["cases"], 1):
-            tracks, blind = {}, {}
+            tracks, blind, solo = {}, {}, {}
             for pool in ["values", *run["validation"]]:
                 # Match the benchmark's fresh instance per case and velocity set,
                 # including all earlier takes that advance the player's state.
@@ -250,22 +262,23 @@ def render(name, host, paired=False):
                     for row in case[pool]:
                         v = row["velocity"]
                         takes = [player.play(case["note"], v) for _ in TAKES]
-                        path = stage / "clip.mp3"
-                        refs = (
-                            list(sample_pair(folder, case, pool, v, locks[pool]))
-                            if paired
-                            else None
-                        )
-                        encode(path, clip(takes, row, refs))
                         key = track_key(pool, v, paired)
-                        filename = (
-                            f"{index:02d}-{key}-{digest(path.read_bytes())[:12]}.mp3"
-                        )
+                        stem = f"{index:02d}-{key}"
+                        audio = clip(takes, row)
+                        if paired:
+                            refs = list(sample_takes(folder, case, pool, v, locks[pool]))
+                            sample = clip(refs, row, reference=True)
+                            solo[key] = {
+                                "vst": preview(stage, "vst-" + stem, audio),
+                                "reference": preview(stage, "reference-" + stem, sample),
+                            }
+                            audio = comparison(takes, refs)
+                            stem = "compare-" + stem
+                        filename = preview(stage, stem, audio)
                         if key in tracks and tracks[key] != filename:
                             raise ValueError(
                                 f"Different renders for the same stroke at {v}"
                             )
-                        path.replace(stage / filename)
                         tracks[key] = filename
                         if previous:
                             earlier = [previous.play(case["note"], v) for _ in TAKES]
@@ -279,6 +292,7 @@ def render(name, host, paired=False):
                         previous.close()
             files.append(tracks)
             trials.append(blind)
+            solos.append(solo)
         if digest(binary.read_bytes()) != run["binary"]:
             raise ValueError("VST3 changed while rendering")
         manifest = {key: run[key] for key in ("binary", "protocol", "validation")}
@@ -287,6 +301,7 @@ def render(name, host, paired=False):
             manifest["blind"] = {"previous": prior["binary"], "tracks": trials}
         if paired:
             manifest["paired"] = True
+            manifest["solos"] = solos
         (stage / "index.json").write_text(dump(manifest))
         dest.mkdir(exist_ok=True)
         previous = dest / "index.json"
@@ -314,7 +329,7 @@ def main():
     cli.add_argument(
         "--compare",
         action="store_true",
-        help="Build private VST/sample pairs in benchmark/private/comparison",
+        help="Build separate VST and recorded previews plus alternating pairs in benchmark/private/comparison",
     )
     args = cli.parse_args()
     names = args.instruments or PARTS

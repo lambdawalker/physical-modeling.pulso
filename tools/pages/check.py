@@ -7,12 +7,14 @@
 import shutil
 import sys
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import sync_playwright
 
 name = sys.argv[1]
 compare = "--compare" in sys.argv[2:]
+listening = "--listening" in sys.argv[2:]
+has_reference = compare or listening
 site = Path.cwd().parent / "Comparisons" if compare else Path("_site").resolve()
 url = (site / "index.html").as_uri()
 bookmarks = {"Cuero": "hands", "Dueto": "hands", "Foundry": "midi", "Madera": "play"}
@@ -22,6 +24,8 @@ def check_audio(page):
     player = page.locator("#vstPlayer audio")
     if not player.is_visible():
         return  # Some historical reports have no matching render bundle.
+    edition = "Private" if compare else "Listening" if listening else "Public"
+    assert page.locator("#edition").inner_text().lower().startswith(edition.lower())
     page.locator("#clipVelocities button").first.click()
     assert page.locator("#radarVelocity").input_value() == "43"
     assert "-43-" in player.get_attribute("src")
@@ -29,7 +33,8 @@ def check_audio(page):
         # A collection-only checkout points to the separate instrument sites.
         # Each of those deployments tests its own local media before publishing.
         assert player.evaluate("async a => {await a.play(); a.pause(); return a.duration > 1}")
-    if compare:
+    if has_reference:
+        assert page.locator("#chooseMp3").is_hidden()
         assert page.locator("#clipOrder").is_visible()
         steps = page.locator("#clipOrder span")
         assert steps.all_text_contents() == ["VST3", "Sample", "VST3", "Sample"]
@@ -39,10 +44,75 @@ def check_audio(page):
                 "i => document.querySelector('#clipOrder').children[i].ariaCurrent === 'step'",
                 arg=index, timeout=3000,
             )
+        modes = page.locator("#clipSources button")
+        assert modes.all_text_contents() == ["VST3", "Reference", "Compare"]
+        paired = player.get_attribute("src")
+        for side in ("reference", "vst", "compare"):
+            button = page.locator(f'#clipSources [data-source="{side}"]')
+            button.click()
+            page.wait_for_function("""() => {
+                const a=document.querySelector('#vstPlayer audio');
+                return a.duration>1 && !a.paused;
+            }""")
+            assert button.get_attribute("aria-pressed") == "true"
+            assert page.locator("#clipOrder").is_visible() == (side == "compare")
+            if side == "compare":
+                assert player.get_attribute("src") == paired
+            else:
+                assert player.get_attribute("src").split("/")[-1].startswith(side + "-")
+        page.locator('#clipSources [data-source="reference"]').click()
+    else:
+        check_local_mp3(page, player)
     page.locator("#clipVelocities button").last.click()
     assert "-113-" in player.get_attribute("src")
     assert player.evaluate("a => a.paused")
+    if has_reference:
+        assert "/reference-" in player.get_attribute("src")
+        page.locator('#clipSources [data-source="compare"]').click()
+        player.evaluate("a => a.pause()")
+    else:
+        assert page.locator("#chooseMp3").is_visible()
+        assert page.locator('#clipSources [data-source="reference"]').is_hidden()
     assert page.locator("#clipAlert").inner_text() == ""
+
+
+def check_local_mp3(page, player):
+    # Use an existing synthesized preview as a visitor's file. A fresh Pulso
+    # checkout has only links to the individual instruments' hosted audio.
+    original = player.get_attribute("src")
+    assert page.locator("#chooseMp3").is_visible()
+    assert page.locator('#clipSources [data-source="compare"]').is_hidden()
+    if original.startswith("https:"):
+        return
+    path = Path(unquote(urlsplit(page.url).path)).parent / original
+    for round_number in range(2):
+        if round_number == 0:
+            # A file dialog may outlast permission to start playback automatically.
+            player.evaluate("""a => {
+              a.play=()=>Promise.reject(new DOMException("Autoplay blocked","NotAllowedError"));
+            }""")
+        with page.expect_file_chooser() as chooser:
+            page.locator("#chooseMp3").click()
+        chooser.value.set_files(path)
+        if round_number == 0:
+            page.wait_for_function("document.querySelector('#clipAlert').textContent.includes('Press play')")
+            assert player.get_attribute("src").startswith("blob:")
+            player.evaluate("a => {delete a.play}")
+            page.locator('#clipSources [data-source="reference"]').click()
+        page.wait_for_function("""() => {
+          const a=document.querySelector('#vstPlayer audio');
+          return a.src.startsWith('blob:') && a.duration>0 && !a.paused;
+        }""")
+        assert page.locator("#localName").inner_text() == path.name
+        assert page.locator("#clipOrder").is_hidden()
+        page.locator('#clipSources [data-source="vst"]').click()
+        assert player.get_attribute("src") == original
+        page.locator('#clipSources [data-source="reference"]').click()
+        assert player.get_attribute("src").startswith("blob:")
+        if round_number == 0:
+            page.locator("#removeMp3").click()
+            assert player.get_attribute("src") == original
+            assert page.locator("#chooseMp3").is_visible()
 
 
 def check_lab(page):
@@ -104,7 +174,7 @@ def check_lab(page):
         elif label == "Performance & CPU":
             assert page.locator("#labView tbody tr").count() == 2
         elif label == "Blind test" and page.locator("#showBlind").is_visible():
-            assert page.locator("[data-listen]").count() == (3 if compare else 2)
+            assert page.locator("[data-listen]").count() == (3 if has_reference else 2)
             assert page.locator("[data-vote]").first.is_disabled()
             assert page.locator("#voteDownload").is_disabled()
             if not page.locator("#vstPlayer audio").get_attribute("src").startswith("https:"):
@@ -261,9 +331,18 @@ with sync_playwright() as playwright:
             card.click()
             assert page.locator("h1").inner_text() == product
             assert page.locator("#score").inner_text() == expected
+            if compare:
+                # Opening the instrument checkout directly should offer the
+                # same recorded takes as the assembled local comparison.
+                report = Path.cwd().parent / product / "benchmark/index.html"
+                checkout = browser.new_page()
+                checkout.goto(report.as_uri())
+                check_audio(checkout)
+                checkout.close()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), product
             assert page.locator("#radar .rad-axes b").count() == 9
             check_comparison(page)
+            assert page.locator('#checkoutAudio').count() == 0
             check_audio(page)
             check_lab(page)
             page.locator("#list button:not(.play-hit)").last.click()

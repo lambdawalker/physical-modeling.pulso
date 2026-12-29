@@ -360,6 +360,40 @@ class ListeningAndReplayTests(unittest.TestCase):
         peaks = np.abs(takes).max(axis=(1, 2))
         np.testing.assert_allclose(peaks / peaks[0], [1, 1 / 3, 0.5, 0.25], atol=1e-6)
 
+    def test_solo_reference_preserves_three_takes_and_their_relative_levels(self):
+        a = signal()
+        takes = [a / 2, a / 3, a / 4]
+        hit = bench.features(takes[1])
+        row = {"velocity": 85} | {
+            "ref_" + k: hit[k] for k in ("db", "peak", "centroid", "tail", "onset")
+        }
+        clip = listen.clip(takes, row, reference=True)
+        peaks = np.abs(clip.reshape(3, -1, 2)).max(axis=(1, 2))
+        np.testing.assert_allclose(peaks / peaks[0], [1, 2 / 3, .5], atol=1e-6)
+        with self.assertRaisesRegex(ValueError, "ref_peak"):
+            listen.clip(takes, row | {"ref_peak": 0.0}, reference=True)
+        combined = listen.comparison([a] * 3, takes)
+        np.testing.assert_array_equal(combined, listen.comparison([a] * 3, takes[:2]))
+
+    def test_reference_preview_checks_the_third_recording(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "private").mkdir()
+            hashes = {}
+            for t in bench.TAKES:
+                name = f"bell_60_85_{t}.wav"
+                (folder / "private" / name).write_bytes(bytes([t]))
+                hashes[name] = bench.digest(bytes([t]))
+            case = {"preset": "bell", "source": 60}
+            with patch.object(listen, "wav", side_effect=lambda raw: raw):
+                def load():
+                    return list(listen.sample_takes(folder, case, "values", 85, hashes))
+
+                self.assertEqual(load(), [bytes([t]) for t in bench.TAKES])
+                (folder / "private" / name).write_bytes(b"wrong")
+                with self.assertRaisesRegex(ValueError, "Reference digest mismatch"):
+                    load()
+
     def test_secondary_session_keeps_separate_private_takes(self):
         self.assertEqual(track_key("values", 43, True), "43")
         self.assertEqual(track_key("check", 57, True), "57")
@@ -397,11 +431,27 @@ class ListeningAndReplayTests(unittest.TestCase):
             payload["blind"]["tracks"][0]["85"].append(ref)
             with self.assertRaises(ValueError):
                 stage_clips(payload, folder)
+            solo = {"vst": sound("vst-01-85"), "reference": sound("reference-01-85")}
+            payload["solos"] = [{"85": solo}]
+            public = {k: v for k, v in payload.items() if k != "blind"}
+            with self.assertRaisesRegex(ValueError, "private"):
+                stage_clips(public, folder, dest)
+            self.assertFalse((dest / solo["reference"]).exists())
             payload["paired"] = True
             with self.assertRaisesRegex(ValueError, "Playback mode"):
                 stage_clips(payload, folder, dest)
             self.assertFalse((dest / ref).exists())
+            both = sound("compare-01-85")
+            with self.assertRaisesRegex(ValueError, "Unexpected clip"):
+                stage_clips({"clips": [{"85": both}], "current": payload["current"]}, folder)
+            payload["clips"] = [{"85": both}]
             stage_clips(payload, folder, private=True)
+            self.assertTrue(set(solo.values()) <= listen.managed_files(payload))
+            with self.assertRaises(ValueError):
+                stage_clips(payload | {"solos": [{"43": solo}]}, folder, private=True)
+            with self.assertRaises(ValueError):
+                swapped = {"vst": solo["reference"], "reference": solo["vst"]}
+                stage_clips(payload | {"solos": [{"85": swapped}]}, folder, private=True)
             payload["blind"]["previous"] = "other"
             with self.assertRaisesRegex(ValueError, "revision mismatch"):
                 stage_clips(payload, folder, private=True)
@@ -409,6 +459,30 @@ class ListeningAndReplayTests(unittest.TestCase):
             (folder / ref).write_bytes(b"wrong file")
             with self.assertRaisesRegex(ValueError, "Incorrect clip"):
                 stage_clips(payload, folder, private=True)
+
+    def test_checkout_index_follows_private_render_only(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "private/comparison/audio"
+            folder.mkdir(parents=True)
+            index = folder / "checkout.js"
+            run = {"binary": "vst", "protocol": "map", "validation": {"check": "extra"}}
+            payload = {
+                "current": run,
+                "clips": [{"85": "pair.mp3"}],
+                "paired": True,
+                "solos": [{"85": {"vst": "synth.mp3", "reference": "sample.mp3"}}],
+            }
+            report.write_checkout_audio(folder, payload)
+            content = index.read_text()
+            self.assertTrue(content.startswith("loadLocalComparison("))
+            media = json.loads(content.split("(", 1)[1].removesuffix(");\n"))
+            for field, value in run.items():
+                self.assertEqual(media[field], value)
+            self.assertEqual(media["solos"], payload["solos"])
+            self.assertEqual(media["clips"], payload["clips"])
+            self.assertFalse((Path(tmp) / "audio/checkout.js").exists())
+            report.write_checkout_audio(folder, {"current": run})
+            self.assertFalse(index.exists())
 
     def test_incompatible_diagnostics_are_hidden(self):
         with TemporaryDirectory() as tmp:

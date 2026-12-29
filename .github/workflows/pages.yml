@@ -46,9 +46,9 @@ jobs:
           version: '0.13.6'
           enable-cache: false
       - name: Build and check the guide
-        run: uv run tools/pages/build.py Pulso --art .art
+        run: uv run tools/pages/build.py Pulso --art .art --listening
       - name: Check the guide in Chrome
-        run: uv run tools/pages/check.py Pulso
+        run: uv run tools/pages/check.py Pulso --listening
       - name: Save desktop and mobile previews
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
